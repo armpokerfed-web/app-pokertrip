@@ -83,7 +83,7 @@ function changeStage(index) {
 function balance() {
   const active = activePlayers();
   const tableCount = active.length <= 9 ? 1 : Math.ceil(active.length / 9);
-  active.filter(player => player.table >= tableCount).forEach(player => { player.table = -1; });
+  active.filter(player => player.table >= tableCount).forEach(player => { player.table = -1; player.seat = null; });
   function counts() { return Array.from({ length: tableCount }, (_, table) => active.filter(player => player.table === table).length); }
   active.filter(player => player.table === -1).forEach(player => {
     const sizes = counts();
@@ -93,8 +93,23 @@ function balance() {
   while (Math.max(...sizes) - Math.min(...sizes) > 1) {
     const from = sizes.indexOf(Math.max(...sizes));
     const to = sizes.indexOf(Math.min(...sizes));
-    active.find(player => player.table === from).table = to;
+    const player = active.find(player => player.table === from);
+    player.table = to;
+    player.seat = null;
     sizes = counts();
+  }
+  for (let table = 0; table < tableCount; table++) {
+    const seated = active.filter(player => player.table === table);
+    const occupied = new Set();
+    seated.forEach(player => {
+      if (Number.isInteger(player.seat) && player.seat >= 1 && player.seat <= 9 && !occupied.has(player.seat)) occupied.add(player.seat);
+      else player.seat = null;
+    });
+    seated.filter(player => player.seat === null).forEach(player => {
+      for (let seat = 1; seat <= 9; seat++) {
+        if (!occupied.has(seat)) { player.seat = seat; occupied.add(seat); break; }
+      }
+    });
   }
 }
 function makeButton(label, action, className) {
@@ -116,13 +131,13 @@ function renderPlayers() {
   for (let table = 0; table < count; table++) {
     const container = document.createElement('div'); container.className = 'table';
     const heading = document.createElement('h3');
-    const seated = active.filter(player => player.table === table);
+    const seated = active.filter(player => player.table === table).sort((a, b) => a.seat - b.seat);
     heading.textContent = active.length <= 9 && closed ? t('finalTable') : `${t('table')} ${table + 1}`;
     const counter = document.createElement('small'); counter.textContent = `${seated.length} / 9`; heading.append(counter); container.append(heading);
     if (!seated.length) { const empty = document.createElement('p'); empty.className = 'table-empty'; empty.textContent = t('empty'); container.append(empty); }
-    seated.forEach((player, index) => {
+    seated.forEach(player => {
       const row = document.createElement('div'); row.className = 'player';
-      const name = document.createElement('div'); name.className = 'player-name'; name.textContent = `${t('seat')} ${index + 1} · ${player.name}`;
+      const name = document.createElement('div'); name.className = 'player-name'; name.textContent = `${t('seat')} ${player.seat} · ${player.name}`;
       const meta = document.createElement('div'); meta.className = 'player-meta'; meta.textContent = `${t('rebuy')}: ${player.rebuys} · ${t('addon')}: ${player.addons}`;
       const actions = document.createElement('div'); actions.className = 'player-actions';
       actions.append(makeButton(t('rebuy'), () => { player.rebuys++; save(); renderPlayers(); }), makeButton(t('addon'), () => { player.addons++; save(); renderPlayers(); }));
@@ -146,7 +161,7 @@ function renderResults() {
     const place = document.createElement('span'); place.textContent = `#${player.place}`;
     const name = document.createElement('strong'); name.textContent = player.name;
     const label = document.createElement('label'); label.textContent = t('points');
-    const input = document.createElement('input'); input.type = 'number'; input.min = '0'; input.max = '1000000'; input.step = '1'; input.value = player.points ?? '';
+    const input = document.createElement('input'); input.type = 'number'; input.min = '0'; input.max = '1000000'; input.step = '1'; input.value = player.points ?? ''; input.setAttribute('aria-label', `${t('points')} · ${player.name}`);
     input.addEventListener('change', () => { if (input.validity.valid) { player.points = input.value === '' ? null : Number(input.value); save(); } });
     label.append(input); row.append(place, name, label); results.append(row);
   });
@@ -176,7 +191,7 @@ $('player-form').addEventListener('submit', event => {
   event.preventDefault();
   const name = $('player-name').value.trim();
   if (!name || state.players.length >= 27 || state.players.some(player => player.place)) return;
-  state.players.push({ name, table: -1, rebuys: 0, addons: 0, place: null, points: null });
+  state.players.push({ name, table: -1, seat: null, rebuys: 0, addons: 0, place: null, points: null });
   balance(); save(); renderPlayers(); $('player-name').value = ''; $('player-name').focus();
 });
 $('reset').addEventListener('click', () => { if (confirm(t('confirmReset'))) { state = freshState(); save(); translate(); } });
@@ -184,5 +199,7 @@ $('logout').addEventListener('click', async () => {
   try { const response = await fetch('/td/logout', { method: 'POST' }); if (response.ok) location.assign('/td/login.html'); }
   catch { alert('Unable to connect. Please try again.'); }
 });
+balance();
+save();
 translate();
 setInterval(() => { const stage = state.stage; const running = state.end !== null; renderClock(); if (stage !== state.stage || running !== (state.end !== null)) save(); }, 1000);

@@ -4,11 +4,15 @@ const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { promisify } = require('node:util');
 
 const SESSION_TIME = 8 * 60 * 60 * 1000;
 const RATE_WINDOW = 15 * 60 * 1000;
+const GLOBAL_BURST = 10;
+const GLOBAL_REFILL_MS = 10 * 1000;
 const PUBLIC_TD = new Set(['/td/login.html', '/td/login.js', '/td/login.css']);
-const PUBLIC_SITE = new Set(['/index.html', '/app.js', '/style.css']);
+const scrypt = promisify(crypto.scrypt);
+const SCRYPT_OPTIONS = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -23,11 +27,34 @@ const MIME = {
   '.woff2': 'font/woff2',
 };
 
+function createRateLimiter() {
+  const attempts = new Map();
+  let globalTokens = GLOBAL_BURST;
+  let lastRefill = Date.now();
+
+  return function rateLimited(ip, now = Date.now()) {
+    for (const [ip, timestamps] of attempts) {
+      if (timestamps[timestamps.length - 1] <= now - RATE_WINDOW) attempts.delete(ip);
+    }
+    const recent = (attempts.get(ip) || []).filter(time => time > now - RATE_WINDOW);
+    if (recent.length >= 5) return Math.max(1, Math.ceil((recent[0] + RATE_WINDOW - now) / 1000));
+    if (!attempts.has(ip) && attempts.size >= 1000) return RATE_WINDOW / 1000;
+    globalTokens = Math.min(GLOBAL_BURST, globalTokens + Math.max(0, now - lastRefill) / GLOBAL_REFILL_MS);
+    lastRefill = now;
+    if (globalTokens < 1) return Math.ceil((1 - globalTokens) * GLOBAL_REFILL_MS / 1000);
+    globalTokens--;
+    recent.push(now);
+    attempts.set(ip, recent);
+    return 0;
+  };
+}
+
 function createServer({ root = __dirname, password = process.env.TD_PASSWORD } = {}) {
   const sessions = new Map();
-  const attempts = new Map();
-  let globalAttempts = [];
-  const passwordHash = password ? crypto.createHash('sha256').update(password).digest() : null;
+  const rateLimited = createRateLimiter();
+  let pendingHashes = 0;
+  const salt = crypto.randomBytes(16);
+  const passwordHash = password ? crypto.scryptSync(password, salt, 32, SCRYPT_OPTIONS) : null;
 
   function reply(res, status, body, headers = {}) {
     res.writeHead(status, {
@@ -72,31 +99,24 @@ function createServer({ root = __dirname, password = process.env.TD_PASSWORD } =
     return !!host && (origin === `https://${host}` || origin === `http://${host}`);
   }
 
-  function rateLimited(req) {
-    const now = Date.now();
-    for (const [ip, timestamps] of attempts) {
-      if (timestamps[timestamps.length - 1] <= now - RATE_WINDOW) attempts.delete(ip);
-    }
-    globalAttempts = globalAttempts.filter(time => time > now - RATE_WINDOW);
-    const ip = req.socket.remoteAddress || 'unknown';
-    const recent = (attempts.get(ip) || []).filter(time => time > now - RATE_WINDOW);
-    if (recent.length >= 5 || globalAttempts.length >= 100 || (!attempts.has(ip) && attempts.size >= 1000)) return true;
-    recent.push(now);
-    attempts.set(ip, recent);
-    globalAttempts.push(now);
-    return false;
-  }
-
   async function serve(req, res, pathname) {
-    const relative = pathname === '/' ? '/index.html' : pathname === '/td/' ? '/td/index.html' : pathname;
-    const segments = relative.split('/');
-    if (segments.some(segment => segment.startsWith('.')) ||
-        (!PUBLIC_SITE.has(relative) && !relative.startsWith('/td/'))) {
-      return reply(res, 404, 'Not found');
-    }
     try {
       const base = await fs.realpath(root);
-      const requested = path.join(base, relative);
+      const files = new Map([
+        ['/', path.join(base, 'index.html')],
+        ['/index.html', path.join(base, 'index.html')],
+        ['/app.js', path.join(base, 'app.js')],
+        ['/style.css', path.join(base, 'style.css')],
+        ['/td/', path.join(base, 'td', 'index.html')],
+        ['/td/index.html', path.join(base, 'td', 'index.html')],
+        ['/td/td.js', path.join(base, 'td', 'td.js')],
+        ['/td/td.css', path.join(base, 'td', 'td.css')],
+        ['/td/login.html', path.join(base, 'td', 'login.html')],
+        ['/td/login.js', path.join(base, 'td', 'login.js')],
+        ['/td/login.css', path.join(base, 'td', 'login.css')],
+      ]);
+      const requested = files.get(pathname);
+      if (!requested) return reply(res, 404, 'Not found');
       const file = await fs.realpath(requested);
       if (file !== requested) return reply(res, 404, 'Not found');
       if (!file.startsWith(base + path.sep)) return reply(res, 404, 'Not found');
@@ -140,7 +160,8 @@ function createServer({ root = __dirname, password = process.env.TD_PASSWORD } =
         if (!/^application\/json(?:\s*;\s*charset\s*=\s*utf-8)?$/i.test(req.headers['content-type'] || '')) {
           return json(res, 415, { error: 'Expected JSON' });
         }
-        if (rateLimited(req)) return json(res, 429, { error: 'Too many attempts' }, { 'Retry-After': String(RATE_WINDOW / 1000) });
+        const retryAfter = rateLimited(req.socket.remoteAddress || 'unknown');
+        if (retryAfter) return json(res, 429, { error: 'Too many attempts' }, { 'Retry-After': String(retryAfter) });
         const chunks = [];
         let size = 0;
         for await (const chunk of req) {
@@ -154,10 +175,18 @@ function createServer({ root = __dirname, password = process.env.TD_PASSWORD } =
         } catch {
           return json(res, 400, { error: 'Invalid JSON' });
         }
-        if (!input || typeof input.password !== 'string' ||
-            !crypto.timingSafeEqual(passwordHash, crypto.createHash('sha256').update(input.password).digest())) {
+        if (!input || typeof input.password !== 'string') {
           return json(res, 401, { authenticated: false });
         }
+        if (pendingHashes >= 4) return json(res, 429, { error: 'Too many attempts' }, { 'Retry-After': '1' });
+        let candidate;
+        pendingHashes++;
+        try {
+          candidate = await scrypt(input.password, salt, 32, SCRYPT_OPTIONS);
+        } finally {
+          pendingHashes--;
+        }
+        if (!crypto.timingSafeEqual(passwordHash, candidate)) return json(res, 401, { authenticated: false });
         if (sessionToken(req)) sessions.delete(sessionToken(req));
         const now = Date.now();
         for (const [token, expires] of sessions) if (expires <= now) sessions.delete(token);
@@ -186,4 +215,4 @@ if (require.main === module) {
   createServer().listen(port, () => console.log(`Server listening on port ${port}`));
 }
 
-module.exports = { createServer };
+module.exports = { createServer, createRateLimiter };

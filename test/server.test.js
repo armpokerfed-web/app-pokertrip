@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const path = require('node:path');
-const { createServer } = require('../server');
+const { createServer, createRateLimiter } = require('../server');
 
 async function setup(t, password = 'test-password') {
   const server = createServer({ root: path.join(__dirname, 'fixtures'), password });
@@ -49,11 +49,18 @@ test('login creates a protected session and logout invalidates it', async t => {
   for (const url of ['/td/', '/td/index.html', '/td/td.js', '/td/td.css']) {
     assert.equal((await request(url, { headers })).status, 200);
   }
+  assert.equal((await request('/td/private.txt', { headers })).status, 404);
   assert.equal((await request('/td/login.html', { headers })).headers.get('location'), '/td/');
   const logout = await request('/td/logout', { method: 'POST', headers });
   assert.equal(logout.status, 200);
   assert.match(logout.headers.get('set-cookie'), /Max-Age=0/);
   assert.deepEqual(await (await request('/td/session', { headers })).json(), { authenticated: false });
+});
+
+test('accepts a configured Unicode password without accepting an incorrect one', async t => {
+  const { login } = await setup(t, 'գաղտնաբառ🔒');
+  assert.equal((await login('գաղտնաբառ')).status, 401);
+  assert.equal((await login('գաղտնաբառ🔒')).status, 200);
 });
 
 test('rejects cross-origin mutations and non-JSON login', async t => {
@@ -91,6 +98,17 @@ test('limits login attempts and fails closed without a password', async t => {
   const unconfigured = await setup(t, '');
   assert.equal((await unconfigured.login('anything')).status, 503);
   assert.equal((await unconfigured.request('/td/td.js')).status, 401);
+});
+
+test('global rate limit refills after a distributed burst without a long lockout', () => {
+  const limit = createRateLimiter();
+  const now = Date.now();
+  for (let address = 0; address < 10; address++) assert.equal(limit(String(address), now), 0);
+  assert.equal(limit('10', now), 10);
+  assert.equal(limit('10', now + 10000), 0);
+  assert.equal(limit('11', now + 10000), 10);
+  for (let i = 2; i <= 90; i++) assert.equal(limit(`new-${i}`, now + i * 10000), 0);
+  assert.equal(limit('extra', now + 900000), 10);
 });
 
 test('blocks traversal, double slash aliases, hidden files and server files', async t => {
