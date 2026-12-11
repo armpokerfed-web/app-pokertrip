@@ -17,6 +17,7 @@ const translations = {
     footer: 'Intellectual sport poker club · Yerevan, Vardanants 15/2 · 18+', backToTop: 'Back to top ↑',
     noPlayers: 'No players registered yet.', selectPlayer: 'Select a player', delete: 'Delete', page: 'Page {page} of {total}',
     storageError: 'Unable to connect to the shared data. Please try again.', requiredFields: 'Please enter a name and phone number.',
+    notConfigured: 'Registration is not configured yet.', registrationSuccess: 'Registration successful.',
     resultError: 'Please enter a tournament, select a player, and enter valid points.'
   },
   ru: {
@@ -37,6 +38,7 @@ const translations = {
     footer: 'Клуб интеллектуального спортивного покера · Ереван, Вардананц 15/2 · 18+', backToTop: 'Наверх ↑',
     noPlayers: 'Пока нет зарегистрированных игроков.', selectPlayer: 'Выберите игрока', delete: 'Удалить', page: 'Страница {page} из {total}',
     storageError: 'Не удалось подключиться к общим данным. Попробуйте снова.', requiredFields: 'Введите имя и номер телефона.',
+    notConfigured: 'Регистрация ещё не настроена.', registrationSuccess: 'Регистрация прошла успешно.',
     resultError: 'Введите название турнира, выберите игрока и укажите корректное количество очков.'
   },
   hy: {
@@ -57,6 +59,7 @@ const translations = {
     footer: 'Ինտելեկտուալ մարզական պոկերի ակումբ · Երևան, Վարդանանց 15/2 · 18+', backToTop: 'Դեպի վեր ↑',
     noPlayers: 'Դեռ գրանցված խաղացողներ չկան։', selectPlayer: 'Ընտրե՛ք խաղացողի', delete: 'Ջնջել', page: 'Էջ {page} / {total}',
     storageError: 'Չհաջողվեց միանալ ընդհանուր տվյալներին։ Կրկին փորձե՛ք։', requiredFields: 'Մուտքագրե՛ք անունը և հեռախոսահամարը։',
+    notConfigured: 'Գրանցումը դեռ կարգավորված չէ։', registrationSuccess: 'Գրանցումը հաջողությամբ ավարտվեց։',
     resultError: 'Մուտքագրե՛ք մրցաշարը, ընտրե՛ք խաղացողին և նշե՛ք ճիշտ միավորներ։'
   }
 };
@@ -65,6 +68,8 @@ let data = { players: [], results: [] };
 let language = 'en';
 let page = 1;
 let connectionError = false;
+let registrationMessage = '';
+let registrationError = '';
 const $ = id => document.getElementById(id);
 const t = key => translations[language][key];
 
@@ -85,7 +90,8 @@ function render() {
   document.querySelectorAll('[data-lang]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.lang === language));
   });
-  $('connection').textContent = connectionError ? t('storageError') : '';
+  $('connection').textContent = !TripShared.configured ? t('notConfigured') : connectionError ? t('storageError') : '';
+  $('registration-status').textContent = registrationError || (registrationMessage ? t(registrationMessage) : '');
   renderPlayers();
   renderRating();
 }
@@ -154,15 +160,27 @@ $('player-form').addEventListener('submit', async event => {
   event.preventDefault();
   const name = $('player-name').value.trim();
   const phone = $('player-phone').value.trim();
-  if (!name || !phone) return alert(t('requiredFields'));
+  registrationError = '';
+  if (!TripShared.configured || !name || !phone) {
+    registrationMessage = !TripShared.configured ? 'notConfigured' : 'requiredFields';
+    render();
+    return;
+  }
   const button = event.target.querySelector('button');
   button.disabled = true;
   try {
-    if (!TripShared.configured) throw new Error('Not configured');
     await TripShared.register(name, phone);
     event.target.reset();
+    registrationMessage = 'registrationSuccess';
+    render();
     await refresh();
-  } catch { alert(t('storageError')); }
+    const index = data.players.findIndex(player => player.name === name);
+    if (index >= 0) { page = Math.floor(index / 10) + 1; renderPlayers(); }
+  } catch (error) {
+    registrationMessage = '';
+    registrationError = error.message || t('storageError');
+    render();
+  }
   finally { button.disabled = false; }
 });
 
@@ -170,17 +188,14 @@ $('previous').addEventListener('click', () => { page--; renderPlayers(); });
 $('next').addEventListener('click', () => { page++; renderPlayers(); });
 render();
 async function refresh() {
-  try {
-    if (!TripShared.configured) throw new Error('Not configured');
-    const [players, tournament] = await Promise.all([TripShared.players(), TripShared.read()]);
-    if (!Array.isArray(players) || !tournament || !Array.isArray(tournament.players)) throw new Error('Invalid data');
-    data = { players, results: tournament.players.filter(player => player.points != null) };
-    connectionError = false;
-    render();
-  } catch {
-    connectionError = true;
-    $('connection').textContent = t('storageError');
-  }
+  if (!TripShared.configured) return;
+  const [players, tournament] = await Promise.allSettled([TripShared.players(), TripShared.read()]);
+  const playersValid = players.status === 'fulfilled' && Array.isArray(players.value);
+  const tournamentValid = tournament.status === 'fulfilled' && tournament.value && Array.isArray(tournament.value.players);
+  if (playersValid) data.players = players.value;
+  if (tournamentValid) data.results = tournament.value.players.filter(player => player.points != null);
+  connectionError = !playersValid || !tournamentValid;
+  render();
 }
 refresh();
 setInterval(refresh, 3000);
