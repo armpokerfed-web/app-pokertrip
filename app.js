@@ -64,6 +64,7 @@ const translations = {
 let data = { players: [], results: [] };
 let language = 'en';
 let page = 1;
+let connectionError = false;
 const $ = id => document.getElementById(id);
 const t = key => translations[language][key];
 
@@ -84,6 +85,7 @@ function render() {
   document.querySelectorAll('[data-lang]').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.lang === language));
   });
+  $('connection').textContent = connectionError ? t('storageError') : '';
   renderPlayers();
   renderRating();
 }
@@ -173,9 +175,10 @@ async function refresh() {
     const [players, tournament] = await Promise.all([TripShared.players(), TripShared.read()]);
     if (!Array.isArray(players) || !tournament || !Array.isArray(tournament.players)) throw new Error('Invalid data');
     data = { players, results: tournament.players.filter(player => player.points != null) };
-    $('connection').textContent = '';
+    connectionError = false;
     render();
   } catch {
+    connectionError = true;
     $('connection').textContent = t('storageError');
   }
 }
