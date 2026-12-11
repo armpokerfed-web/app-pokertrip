@@ -27,7 +27,7 @@ test('shared tournament reads publicly and writes with a director session', asyn
   const shared = context.shared;
   assert.equal(shared.configured, true);
   await shared.read();
-  assert.match(requests[0].url, /\/trip_tournament\?/);
+  assert.match(requests[0].url, /\/trip_tournament\?id=eq\.1&select=state$/);
   assert.equal(requests[0].options.headers.Authorization, 'Bearer ' + 'public-key');
   await assert.rejects(shared.write({ stage: 0 }), /Sign in required/);
   await shared.signIn('password');
@@ -85,6 +85,20 @@ test('TV assets work under a GitHub Pages project prefix', () => {
   }
 });
 
+test('all pages load the same configuration before the shared client', () => {
+  for (const [page, base] of [
+    ['index.html', 'https://example.github.io/project/'],
+    ['td/index.html', 'https://example.github.io/project/td/'],
+    ['td/login.html', 'https://example.github.io/project/td/'],
+    ['tv/index.html', 'https://example.github.io/project/tv/'],
+  ]) {
+    const html = fs.readFileSync(path.join(__dirname, '..', page), 'utf8');
+    const scripts = [...html.matchAll(/<script src="([^"]+)" defer><\/script>/g)].map(match => match[1]);
+    assert.equal(new URL(scripts[0], base).pathname, '/project/supabase-config.js');
+    assert.equal(new URL(scripts[1], base).pathname, '/project/shared.js');
+  }
+});
+
 test('TV polls the shared tournament and derives the running clock and seats', async () => {
   function element() {
     return {
@@ -130,5 +144,39 @@ test('TV polls the shared tournament and derives the running clock and seats', a
   remote = { stage: 1, remaining: 700, end: null, players: [] };
   await intervals.get(3000)();
   assert.equal(elements.get('clock').textContent, '11:40');
+  assert.equal(elements.get('players-left').textContent, '0 / 0');
+});
+
+test('TV reports initial failures and retries without demo players', async () => {
+  const elements = new Map();
+  const intervals = new Map();
+  const element = () => ({
+    textContent: '', children: [], dataset: {}, setAttribute() {},
+    append(...children) { this.children.push(...children); },
+    replaceChildren(...children) { this.children = children; },
+  });
+  let fails = true;
+  const context = {
+    location: { search: '' }, URLSearchParams,
+    document: {
+      documentElement: {}, querySelector: element, querySelectorAll: () => [],
+      getElementById: id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
+      createElement: element,
+    },
+    TripShared: { configured: true, read: async () => {
+      if (fails) throw new Error('offline');
+      return { stage: 0, remaining: 1200, end: null, players: [] };
+    } },
+    setInterval: (callback, ms) => intervals.set(ms, callback),
+  };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'tv', 'tv.js'), 'utf8'), context);
+  assert.equal(elements.get('connection').textContent, 'Connecting to tournament…');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(elements.get('connection').textContent, 'Connection unavailable');
+  assert.equal(elements.has('tables'), false);
+  fails = false;
+  await intervals.get(3000)();
+  assert.equal(elements.get('connection').textContent, '');
   assert.equal(elements.get('players-left').textContent, '0 / 0');
 });

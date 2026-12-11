@@ -14,16 +14,25 @@ const TripShared = (() => {
     if (!response.ok) {
       const body = await response.text();
       let message = body;
+      let code;
       try {
         const error = JSON.parse(body);
-        message = error.message || error.error_description || error.error || body;
+        message = error.message || error.msg || error.error_description || error.error || body;
+        code = error.error_code || error.code;
       } catch {}
-      throw new Error(message || `Supabase request failed (${response.status})`);
+      const error = new Error(message || `Supabase request failed (${response.status})`);
+      error.status = response.status;
+      error.code = code;
+      throw error;
     }
     return response.status === 204 || options.headers?.Prefer === 'return=minimal' ? null : response.json();
   }
   async function signIn(password) {
-    if (!configured || !config.directorEmail) throw new Error('Supabase authentication is not configured');
+    if (!configured || !config.directorEmail) {
+      const error = new Error('Supabase authentication is not configured');
+      error.code = 'auth_not_configured';
+      throw error;
+    }
     const session = await request('/auth/v1/token?grant_type=password', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: config.directorEmail, password })

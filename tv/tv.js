@@ -74,12 +74,12 @@ async function refresh() {
     $('connection').textContent = '';
     render();
   } catch {
-    $('connection').textContent = t(state ? 'unavailable' : 'loading');
+    $('connection').textContent = t('unavailable');
   } finally {
     refreshing = false;
   }
 }
-if (TripShared.configured) { refresh(); setInterval(refresh, 3000); }
+if (TripShared.configured) { $('connection').textContent = t('loading'); refresh(); setInterval(refresh, 3000); }
 else $('connection').textContent = t('unavailable');
 render();
 setInterval(render, 1000);
