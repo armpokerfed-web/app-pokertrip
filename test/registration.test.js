@@ -29,7 +29,7 @@ test('registration uses shared data, hides phones, and retains input on failure'
     localStorage: { getItem: () => null, setItem() {} },
     TripShared: {
       configured: true,
-      players: async () => [{ id: '1', name: 'Alice', phone: 'private' }],
+      players: async () => [{ id: '1', name: 'Alice', phone: 'private', points: 15 }],
       tournamentPlayers: async () => [{ name: 'Alice', rating: 15 }],
       register: async (...args) => { calls.push(args); if (fails) throw new Error('offline'); },
     },
@@ -94,7 +94,7 @@ test('unconfigured registration is visible and translated when the language chan
   assert.equal(get('registration-status').textContent, 'Գրանցումը դեռ կարգավորված չէ։');
 });
 
-test('registration shows a new player even when tournament loading fails', async () => {
+test('registration shows a new player without a tournament RPC', async () => {
   const elements = new Map();
   function element() {
     return {
@@ -133,7 +133,7 @@ test('registration shows a new player even when tournament loading fails', async
   assert.equal(get('player-count').textContent, 11);
   assert.equal(get('player-list').children[0].children[1].children[0].textContent, 'Svetlana');
   assert.equal(JSON.stringify(get('player-list')).includes('095799584'), false);
-  assert.equal(get('connection').textContent, 'Unable to connect to the shared data. Please try again.');
+  assert.equal(get('connection').textContent, '');
 });
 
 test('registration reloads names after insert and ignores stale polling responses', async () => {

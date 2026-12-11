@@ -16,15 +16,17 @@ function render(row, players) {
   const blinds = { 1: '100 / 200', 2: '200 / 400', 3: '300 / 600', 4: '400 / 800' };
   $('blinds').textContent = row ? blinds[row.level] || '' : '';
   for (const [label, key] of [['players-label', 'players'], ['chips-label', 'chips'], ['average-label', 'average']]) $(label).textContent = t(key);
-  const remaining = players.filter(player => !player.eliminated).length;
-  const chips = players.reduce((total, player) => total + (1 + player.rebuys + player.addons) * 20000, 0);
-  $('players-left').textContent = `${remaining} / ${players.length}`;
-  $('total-chips').textContent = chips.toLocaleString(lang);
-  $('avg-stack').textContent = remaining ? Math.round(chips / remaining).toLocaleString(lang) : '—';
-  $('final').hidden = !row?.tournament_finished;
+  if (players) {
+    const remaining = players.filter(player => !player.is_eliminated).length;
+    const chips = players.reduce((total, player) => total + (1 + (Number(player.rebuy_count) || 0) + (Number(player.addon_count) || 0)) * 20000, 0);
+    $('players-left').textContent = `${remaining} / ${players.length}`;
+    $('total-chips').textContent = chips.toLocaleString(lang);
+    $('avg-stack').textContent = remaining ? Math.round(chips / remaining).toLocaleString(lang) : '—';
+  }
+  $('final').hidden = row?.status !== 'finished';
   const places = $('final-places');
   places.replaceChildren();
-  if (row?.tournament_finished) {
+  if (row?.status === 'finished' && players) {
     players.filter(player => player.place >= 1 && player.place <= 5).sort((a, b) => a.place - b.place).forEach(player => {
       const line = document.createElement('div');
       line.className = 'seat';
@@ -33,19 +35,29 @@ function render(row, players) {
     });
   }
 }
-let refreshing = false;
+let row = null;
+let players = null;
+let refreshingTimer = false;
+let refreshingPlayers = false;
 async function refresh() {
-  if (refreshing) return;
-  refreshing = true;
-  try {
-    const [row, players] = await Promise.all([TripShared.read(), TripShared.tournamentPlayers()]);
-    $('connection').textContent = row ? '' : t('missing');
-    render(row, players);
-  } catch {
-    $('connection').textContent = t('unavailable');
-  } finally {
-    refreshing = false;
+  const pending = [];
+  if (!refreshingTimer) {
+    refreshingTimer = true;
+    pending.push(TripShared.read().then(latest => {
+      row = latest;
+      $('connection').textContent = row ? '' : t('missing');
+      render(row, players);
+    }).catch(() => { $('connection').textContent = t('unavailable'); })
+      .finally(() => { refreshingTimer = false; }));
   }
+  if (!refreshingPlayers) {
+    refreshingPlayers = true;
+    pending.push(TripShared.tournamentPlayers().then(latest => {
+      players = latest;
+      render(row, players);
+    }).catch(() => {}).finally(() => { refreshingPlayers = false; }));
+  }
+  await Promise.all(pending);
 }
 $('connection').textContent = t('loading');
 refresh();

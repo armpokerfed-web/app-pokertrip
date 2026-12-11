@@ -39,7 +39,7 @@ test('shared tournament reads and writes row columns publicly while player admin
   assert.equal(requests[3].options.headers.Authorization, 'Bearer ' + 'public-key');
   assert.equal(requests[3].options.body, '{"name":"Alice","phone":"123"}');
   await shared.players();
-  assert.match(requests[4].url, /\/trip_players\?select=name&order=created_at\.desc$/);
+  assert.match(requests[4].url, /\/trip_players\?select=id,name,rebuy_count,addon_count,is_eliminated,place,points&order=created_at\.desc$/);
   assert.equal(requests[4].options.headers.Authorization, 'Bearer ' + 'public-key');
   await shared.players(true);
   assert.match(requests[5].url, /\/trip_players\?select=id,name,phone$/);
@@ -49,12 +49,15 @@ test('shared tournament reads and writes row columns publicly while player admin
   assert.equal(requests[6].options.method, 'DELETE');
   assert.equal(requests[6].options.headers.Authorization, 'Bearer ' + 'director-token');
   await shared.tournamentPlayers();
-  assert.match(requests[7].url, /\/rpc\/trip_player_snapshot$/);
+  assert.equal(requests[7].url, requests[4].url);
   assert.equal(requests[7].options.headers.Authorization, 'Bearer ' + 'public-key');
-  await shared.tournamentAction('eliminate', 'a&b');
-  assert.match(requests[8].url, /\/rpc\/trip_tournament_action$/);
+  await shared.updatePlayers({ is_eliminated: true, place: 2 }, 'a&b');
+  assert.match(requests[8].url, /\/trip_players\?id=eq\.a%26b$/);
+  assert.equal(requests[8].options.method, 'PATCH');
   assert.equal(requests[8].options.headers.Authorization, 'Bearer ' + 'director-token');
-  assert.equal(requests[8].options.body, '{"action":"eliminate","player_id":"a&b"}');
+  assert.equal(requests[8].options.body, '{"is_eliminated":true,"place":2}');
+  await shared.updatePlayers({ rebuy_count: 0 });
+  assert.match(requests[9].url, /\/trip_players\?id=not\.is\.null$/);
   shared.signOut();
   await assert.rejects(shared.token(), /Sign in required/);
   await assert.rejects(shared.deletePlayer('1'), /Sign in required/);
@@ -118,7 +121,7 @@ test('TV polls and renders tournament facts without exposing debug columns', asy
   const elements = new Map();
   const intervals = new Map();
   let remote = { id: 1, timer_seconds: 1200, level: 1, extra: '<value>', players_left: 0 };
-  const players = Array.from({ length: 10 }, (_, i) => ({ name: `Player ${i}`, eliminated: i >= 8, rebuys: 0, addons: 0 }));
+  const players = Array.from({ length: 10 }, (_, i) => ({ name: `Player ${i}`, is_eliminated: i >= 8, rebuy_count: 0, addon_count: 0 }));
   const context = {
     location: { search: '?lang=ru' }, URLSearchParams,
     document: {
@@ -141,13 +144,13 @@ test('TV polls and renders tournament facts without exposing debug columns', asy
   assert.equal(elements.get('total-chips').textContent.replace(/\s/g, ''), '200000');
   assert.equal(elements.get('avg-stack').textContent.replace(/\s/g, ''), '25000');
   assert.equal(elements.has('columns'), false);
-  players[0].rebuys = 1;
-  players[1].addons = 1;
+  players[0].rebuy_count = 1;
+  players[1].addon_count = 1;
   players[0].place = 1;
   players[0].points = 100;
   players[1].place = 2;
   players[1].points = 70;
-  remote = { id: 1, timer_seconds: 700, level: 2, tournament_finished: true };
+  remote = { id: 1, timer_seconds: 700, level: 2, status: 'finished' };
   await intervals.get(3000)();
   assert.equal(elements.get('clock').textContent, '11:40');
   assert.equal(elements.get('stage').textContent, 'Уровень 2');
@@ -191,4 +194,43 @@ test('TV reports initial failures and retries without demo players', async () =>
   await intervals.get(3000)();
   assert.equal(elements.get('connection').textContent, '');
   assert.equal(elements.get('clock').textContent, '20:00');
+});
+
+test('TV renders timer and players independently when either request fails or stalls', async () => {
+  const elements = new Map();
+  const intervals = new Map();
+  const element = () => ({
+    textContent: '', children: [], setAttribute() {},
+    append(...children) { this.children.push(...children); },
+    replaceChildren(...children) { this.children = children; },
+  });
+  let timerFails = false;
+  let playersStall = true;
+  const context = {
+    location: { search: '' }, URLSearchParams,
+    document: {
+      documentElement: {}, querySelector: element,
+      getElementById: id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
+      createElement: element,
+    },
+    TripShared: {
+      read: async () => { if (timerFails) throw new Error('timer unavailable'); return { timer_seconds: 900, level: 1 }; },
+      tournamentPlayers: () => playersStall ? new Promise(() => {}) : Promise.resolve([{ is_eliminated: false, rebuy_count: 1, addon_count: 0 }]),
+    },
+    setInterval: (callback, ms) => intervals.set(ms, callback),
+  };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'tv', 'tv.js'), 'utf8'), context);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(elements.get('clock').textContent, '15:00');
+  timerFails = true;
+  await intervals.get(3000)();
+  assert.equal(elements.get('connection').textContent, 'Connection unavailable');
+
+  // A fresh page demonstrates the other independent failure direction.
+  playersStall = false;
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'tv', 'tv.js'), 'utf8'), { ...context });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(elements.get('players-left').textContent, '1 / 1');
+  assert.equal(elements.get('total-chips').textContent, '40,000');
 });

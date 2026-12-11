@@ -23,7 +23,7 @@ async function dashboard(initial, write = async () => {}, players = [], action =
     sessionStorage: { getItem: () => '1', removeItem() {} },
     location: { assign() {} },
     document: { documentElement: {}, getElementById: get, createElement: element, querySelectorAll: () => [] },
-    TripShared: { read: async () => initial, write, tournamentPlayers: async () => players, tournamentAction: action },
+    TripShared: { read: async () => initial, write, tournamentPlayers: async () => players, updatePlayers: action },
     Date: { now: () => now },
     setInterval: (callback, ms) => intervals.set(ms, callback),
   };
@@ -59,35 +59,66 @@ test('TD persists start and pause without displaying debug columns', async () =>
 test('TD manages registered players and requires confirmation before finishing', async () => {
   const calls = [];
   const players = [
-    { id: 'a', name: '<Alice>', eliminated: false, rebuys: 0, addons: 0, place: null },
-    { id: 'b', name: 'Bob', eliminated: false, rebuys: 0, addons: 0, place: null },
+    { id: 'a', name: '<Alice>', is_eliminated: false, rebuy_count: 0, addon_count: 0, place: null, points: 0 },
+    { id: 'b', name: 'Bob', is_eliminated: false, rebuy_count: 0, addon_count: 0, place: null, points: 0 },
   ];
-  const row = { timer_seconds: 1200, level: 1, status: 'paused', tournament_finished: false };
-  const page = await dashboard(row, async () => {}, players, async (action, id) => {
-    calls.push([action, id]);
-    if (action === 'eliminate') { players[0].eliminated = true; players[0].place = 2; players[1].place = 1; }
-    if (action === 'finish') row.tournament_finished = true;
-    if (action === 'new') row.tournament_finished = false;
+  const row = { timer_seconds: 1200, level: 1, status: 'paused', is_break: false };
+  const page = await dashboard(row, async values => { calls.push(['timer', { ...values }]); Object.assign(row, values); }, players, async (values, id) => {
+    calls.push([id || 'all', { ...values }]);
+    for (const player of players) if (!id || player.id === id) Object.assign(player, values);
   });
   let list = page.get('players-list').children;
   assert.equal(list.length, 2);
   assert.equal(list[0].children[0].textContent, '<Alice>');
+  assert.match(list[0].children[1].textContent, /20,000/);
   await list[0].children[2].children[0].click();
   list = page.get('players-list').children;
+  assert.match(list[0].children[1].textContent, /40,000/);
   await list[0].children[2].children[1].click();
   await page.get('finish').click();
-  await page.get('finish-yes').click();
-  assert.equal(page.get('players-status').textContent, 'Eliminate players until one winner remains.');
-  assert.equal(calls.length, 2);
   await page.get('finish-no').click();
   assert.equal(page.get('finish-confirm').hidden, true);
+  assert.equal(calls.length, 2);
   list = page.get('players-list').children;
   await list[0].children[2].children[2].click();
   await page.get('finish').click();
   await page.get('finish-yes').click();
   assert.equal(page.get('new-tournament').hidden, false);
   await page.get('new-tournament').click();
-  assert.deepEqual(calls, [['rebuy', 'a'], ['addon', 'a'], ['eliminate', 'a'], ['finish', null], ['new', null]]);
+  assert.deepEqual(calls, [
+    ['a', { rebuy_count: 1 }], ['a', { addon_count: 1 }], ['a', { is_eliminated: true, place: 2 }],
+    ['a', { place: 2, points: 70 }], ['b', { place: 1, points: 100 }], ['timer', { status: 'finished' }],
+    ['all', { rebuy_count: 0, addon_count: 0, is_eliminated: false, place: null }],
+    ['timer', { timer_seconds: 1200, level: 1, status: 'paused', is_break: false }],
+  ]);
+  assert.equal(players[0].points, 70);
+  assert.equal(players[1].points, 100);
+});
+
+test('TD shows the real player update error', async () => {
+  const page = await dashboard({ timer_seconds: 1200, level: 1, status: 'paused' }, async () => {},
+    [{ id: 'a', name: 'Alice', is_eliminated: false }], async () => { throw new Error('row-level security denied'); });
+  await page.get('players-list').children[0].children[2].children[0].click();
+  assert.equal(page.get('players-status').textContent, 'row-level security denied');
+  await page.intervals.get(3000)();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(page.get('players-status').textContent, 'row-level security denied');
+});
+
+test('finishing assigns all five awards after confirmation', async () => {
+  const players = Array.from({ length: 5 }, (_, i) => ({
+    id: String(i), name: `Player ${i}`, is_eliminated: i > 0, place: i > 0 ? i + 1 : null,
+  }));
+  const row = { timer_seconds: 900, level: 2, status: 'running' };
+  const page = await dashboard(row, async values => Object.assign(row, values), players, async (values, id) => {
+    Object.assign(players.find(player => player.id === id), values);
+  });
+  await page.get('finish').click();
+  assert.equal(players[0].points, undefined);
+  await page.get('finish-yes').click();
+  assert.deepEqual(players.map(player => player.points), [100, 70, 50, 40, 30]);
+  assert.equal(row.status, 'finished');
+  assert.equal(page.get('start').disabled, true);
 });
 
 test('TD advances through the fourth level, break and fifth level', async () => {
