@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poker Tournament Clock</title>
+<style>
+  :root { --gold: #e8c48a; --bg1: #0b2a24; --bg2: #051512; --line: #5f8f84; }
+    * { box-sizing: border-box; }
+  body { margin: 0; font-family: Georgia, "Times New Roman", serif; background: radial-gradient(ellipse at center, var(--bg1), var(--bg2)); color: #fff; min-height: 100vh; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 16px 32px; border-bottom: 1px solid var(--line); }
+  header h1 { color: var(--gold); margin: 0; font-size: 2.2rem; letter-spacing: 3px; }
+  .lang { color: var(--gold); opacity: .7; }
+  .level { text-align: center; color: var(--gold); font-size: 1.6rem; font-weight: bold; margin-top: 24px; letter-spacing: 2px; }
+  .timer { text-align: center; font-size: 11rem; font-weight: bold; line-height: 1; margin: 8px 0; font-variant-numeric: tabular-nums; }
+  .timer.low { color: #ff6b6b; }
+  .blinds { text-align: center; font-size: 2.2rem; color: #fff; }
+  .ante { text-align: center; font-size: 1.2rem; color: #aaa; margin-top: 4px; }
+  .stats { display: flex; gap: 20px; justify-content: center; margin: 32px 40px; }
+  .stat { flex: 1; border: 1px solid var(--line); padding: 16px; text-align: center; }
+  .stat .label { font-size: 1.1rem; letter-spacing: 1px; }
+  .stat .value { font-size: 2.4rem; color: var(--gold); font-weight: bold; margin-top: 6px; }
+  .next { text-align: center; color: #aaa; font-size: 1.2rem; }
+  .controls { text-align: center; margin: 24px; }
+  .controls button, .controls select, .controls input { font-size: 1rem; padding: 10px 16px; margin: 4px; cursor: pointer; background: #123; color: #fff; border: 1px solid var(--line); border-radius: 4px; }
+  .controls button.primary { background: var(--gold); color: #000; font-weight: bold; }
+  .players { max-width: 800px; margin: 0 auto; }
+  .players h3 { color: var(--gold); text-align: center; }
+  .player-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .player { border: 1px solid var(--line); padding: 8px 12px; }
+  .player.out { opacity: .35; text-decoration: line-through; }
+  .player button { margin-left: 8px; }
+</style>
+</head>
+<body>
+<header><h1>♠ <span id="title">TRIP OPEN CUP</span></h1><div class="lang">HY · RU · EN</div></header>
+<div class="level" id="levelLabel">LEVEL 1</div>
+<div class="timer" id="timer">20:00</div>
+<div class="blinds" id="blinds">100 / 200</div>
+<div class="ante" id="ante"></div>
+<div class="next" id="nextLevel"></div>
+<div class="stats">
+  <div class="stat"><div class="label">ИГРОКОВ ОСТАЛОСЬ</div><div class="value" id="remaining">0 / 0</div></div>
+  <div class="stat"><div class="label">ВСЕГО ФИШЕК</div><div class="value" id="totalChips">0</div></div>
+  <div class="stat"><div class="label">СРЕДНИЙ СТЕК</div><div class="value" id="avgStack">0</div></div>
+</div>
+<div class="controls">
+  <button class="primary" id="startBtn">▶ Старт</button>
+  <button id="prevBtn">◀ Назад</button>
+  <button id="nextBtn">Далее ▶</button>
+  <button id="resetBtn">Сброс</button><br>
+  Игроков: <input type="number" id="playerCount" value="9" min="2" style="width:70px">
+  Стартовый стек: <input type="number" id="startStack" value="20000" step="1000" style="width:110px">
+  <button id="applyBtn">Применить</button>
+</div>
+<div class="players"><h3>Игроки</h3><div class="player-grid" id="playerGrid"></div></div>
+<script>
+const LEVELS = [
+  { sb: 100, bb: 200, ante: 0, minutes: 20 },
+  { sb: 200, bb: 400, ante: 0, minutes: 20 },
+  { sb: 300, bb: 600, ante: 0, minutes: 20 },
+  { sb: 400, bb: 800, ante: 0, minutes: 20 },
+  { break: true, minutes: 15 },
+  { sb: 500, bb: 1000, ante: 0, minutes: 20 },
+  { sb: 600, bb: 1200, ante: 0, minutes: 20 },
+  { sb: 800, bb: 1600, ante: 0, minutes: 20 },
+  { sb: 1000, bb: 2000, ante: 0, minutes: 20 },
+];
+const STORAGE_KEY = "pokerClockState";
+let state = { title: "TRIP OPEN CUP", playerCount: 9, startStack: 20000, players: [], levelIndex: 0, secondsLeft: LEVELS[0].minutes * 60, running: false };
+let lastTick = null;
+const $ = id => document.getElementById(id);
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+function load() { const saved = localStorage.getItem(STORAGE_KEY); if (saved) state = { ...state, ...JSON.parse(saved), running: false }; if (state.players.length !== state.playerCount) makePlayers(); }
+function makePlayers() { state.players = Array.from({ length: state.playerCount }, (_, i) => ({ name: "Игрок " + (i + 1), out: false })); }
+function fmt(sec) { const m = Math.floor(sec / 60), s = sec % 60; return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0"); }
+function beep() { try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value = 880; g.gain.value = 0.2; o.start(); o.stop(ctx.currentTime + 0.6); } catch (e) {} }
+function currentLevel() { return LEVELS[state.levelIndex]; }
+function goLevel(index) { state.levelIndex = Math.max(0, Math.min(LEVELS.length - 1, index)); state.secondsLeft = LEVELS[state.levelIndex].minutes * 60; render(); save(); }
+function activePlayers() { return state.players.filter(p => !p.out); }
+function render() {
+  const lvl = currentLevel(); const nextIdx = state.levelIndex + 1; const next = LEVELS[nextIdx];
+  $("title").textContent = state.title;
+  if (lvl.break) { $("levelLabel").textContent = "ПЕРЕРЫВ"; $("blinds").textContent = "—"; $("ante").textContent = ""; }
+  else { const levelNum = LEVELS.slice(0, state.levelIndex + 1).filter(l => !l.break).length; $("levelLabel").textContent = "LEVEL " + levelNum; $("blinds").textContent = lvl.sb.toLocaleString() + " / " + lvl.bb.toLocaleString(); $("ante").textContent = lvl.ante ? "АНТЕ " + lvl.ante.toLocaleString() : ""; }
+  $("timer").textContent = fmt(state.secondsLeft); $("timer").classList.toggle("low", state.secondsLeft <= 60);
+  if (next) { $("nextLevel").textContent = next.break ? "Далее: перерыв " + next.minutes + " мин" : "Далее: " + next.sb.toLocaleString() + " / " + next.bb.toLocaleString(); } else { $("nextLevel").textContent = "Последний уровень"; }
+  const active = activePlayers(); const totalChips = state.players.length * state.startStack; const avg = active.length ? Math.round(totalChips / active.length) : 0;
+  $("remaining").textContent = active.length + " / " + state.players.length; $("totalChips").textContent = totalChips.toLocaleString(); $("avgStack").textContent = avg.toLocaleString();
+  $("startBtn").textContent = state.running ? "❚❚ Пауза" : "▶ Старт"; renderPlayers();
+}
+function renderPlayers() { const grid = $("playerGrid"); grid.innerHTML = ""; state.players.forEach((p, i) => { const div = document.createElement("div"); div.className = "player" + (p.out ? " out" : ""); div.innerHTML = `<span>${p.name}</span>` + (p.out ? `<button data-i="${i}" data-act="back">вернуть</button>` : `<button data-i="${i}" data-act="out">вылет</button>`); grid.appendChild(div); }); }
+function tick(now) { if (state.running) { if (lastTick === null) lastTick = now; if (now - lastTick >= 1000) { lastTick = now; state.secondsLeft--; if (state.secondsLeft <= 0) { beep(); if (state.levelIndex < LEVELS.length - 1) { goLevel(state.levelIndex + 1); } else { state.running = false; state.secondsLeft = 0; } } $("timer").textContent = fmt(state.secondsLeft); $("timer").classList.toggle("low", state.secondsLeft <= 60); if (state.secondsLeft % 5 === 0) save(); } } else { lastTick = null; } requestAnimationFrame(tick); }
+$("startBtn").onclick = () => { state.running = !state.running; lastTick = null; render(); save(); };
+$("nextBtn").onclick = () => goLevel(state.levelIndex + 1);
+$("prevBtn").onclick = () => goLevel(state.levelIndex - 1);
+$("resetBtn").onclick = () => { if (!confirm("Сбросить турнир?")) return; state.running = false; state.levelIndex = 0; state.secondsLeft = LEVELS[0].minutes * 60; state.players.forEach(p => p.out = false); render(); save(); };
+$("applyBtn").onclick = () => { state.playerCount = Math.max(2, parseInt($("playerCount").value) || 2); state.startStack = Math.max(100, parseInt($("startStack").value) || 20000); makePlayers(); render(); save(); };
+$("playerGrid").onclick = e => { const btn = e.target.closest("button"); if (!btn) return; const p = state.players[btn.dataset.i]; p.out = btn.dataset.act === "out"; render(); save(); };
+$("title").onclick = () => { const t = prompt("Название турнира:", state.title); if (t) { state.title = t; render(); save(); } };
+load(); $("playerCount").value = state.playerCount; $("startStack").value = state.startStack; render(); requestAnimationFrame(tick);
+</script>
+</body>
+</html>
