@@ -20,18 +20,15 @@ async function setup(t, password = 'test-password') {
   return { server, base, request, login };
 }
 
-test('public site and login stay public while TD files require a session', async t => {
+test('public site and TD files are available for the browser-local login', async t => {
   const { request } = await setup(t);
   assert.equal((await request('/')).status, 200);
   for (const url of ['/td/login.html', '/td/login.js', '/td/login.css']) {
     assert.equal((await request(url)).status, 200);
   }
-  for (const url of ['/td/', '/td/index.html']) {
-    const response = await request(url);
-    assert.equal(response.status, 302);
-    assert.equal(response.headers.get('location'), '/td/login.html');
+  for (const url of ['/td/', '/td/index.html', '/td/td.js', '/td/td.css']) {
+    assert.equal((await request(url)).status, 200);
   }
-  for (const url of ['/td/td.js', '/td/td.css']) assert.equal((await request(url)).status, 401);
   assert.deepEqual(await (await request('/td/session')).json(), { authenticated: false });
 });
 
@@ -50,7 +47,7 @@ test('login creates a protected session and logout invalidates it', async t => {
     assert.equal((await request(url, { headers })).status, 200);
   }
   assert.equal((await request('/td/private.txt', { headers })).status, 404);
-  assert.equal((await request('/td/login.html', { headers })).headers.get('location'), '/td/');
+  assert.equal((await request('/td/login.html', { headers })).status, 200);
   const logout = await request('/td/logout', { method: 'POST', headers });
   assert.equal(logout.status, 200);
   assert.match(logout.headers.get('set-cookie'), /Max-Age=0/);
@@ -97,7 +94,7 @@ test('limits login attempts and fails closed without a password', async t => {
   assert.equal((await login('test-password')).status, 429);
   const unconfigured = await setup(t, '');
   assert.equal((await unconfigured.login('anything')).status, 503);
-  assert.equal((await unconfigured.request('/td/td.js')).status, 401);
+  assert.equal((await unconfigured.request('/td/td.js')).status, 200);
 });
 
 test('global rate limit refills after a distributed burst without a long lockout', () => {
