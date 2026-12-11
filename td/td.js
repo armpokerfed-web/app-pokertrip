@@ -18,18 +18,12 @@ function render() {
   document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = t(element.dataset.i18n); });
   document.querySelectorAll('[data-lang]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lang === language)));
   $('connection').textContent = t(connection);
-  $('stage-label').textContent = row && row.level != null ? `${t('level')} ${row.level}` : '';
+  $('stage-label').textContent = row?.is_break ? 'BREAK' : row && row.level != null ? `${t('level')} ${row.level}` : '';
   const seconds = renderClock();
   for (const id of ['start', 'pause', 'plus', 'minus']) $(id).disabled = writing || seconds === null;
   for (const id of ['previous', 'next']) $(id).disabled = writing || !row || !Number.isFinite(row.level);
   $('start').disabled ||= row?.status === 'running';
   $('pause').disabled ||= row?.status !== 'running';
-  $('columns').replaceChildren();
-  if (row) Object.entries(row).forEach(([key, value]) => {
-    const line = document.createElement('p');
-    line.textContent = `${key}: ${typeof value === 'object' ? JSON.stringify(value) : String(value)}`;
-    $('columns').append(line);
-  });
 }
 function renderClock() {
   const seconds = row && Number.isFinite(row.timer_seconds) ? Math.max(0, Math.floor(row.timer_seconds)) : null;
@@ -61,7 +55,14 @@ async function tick() {
   if (elapsed < 1) return;
   lastTick += elapsed * 1000;
   const seconds = Math.max(0, row.timer_seconds - elapsed);
-  const saved = await update(seconds === 0 ? { timer_seconds: 0, status: 'paused' } : { timer_seconds: seconds }, seconds !== 0);
+  let values = { timer_seconds: seconds };
+  if (seconds === 0) {
+    if (!Number.isFinite(row.level)) values = { timer_seconds: 0, status: 'paused' };
+    else if (row.is_break) values = { level: row.level + 1, is_break: false, timer_seconds: 1200 };
+    else if (row.level === 4) values = { is_break: true, timer_seconds: 900 };
+    else values = { level: row.level + 1, timer_seconds: 1200 };
+  }
+  const saved = await update(values, seconds !== 0);
   if (!saved) lastTick -= elapsed * 1000;
 }
 document.querySelectorAll('[data-lang]').forEach(button => button.addEventListener('click', () => {
@@ -77,8 +78,8 @@ $('pause').addEventListener('click', async () => {
   const elapsed = Math.floor((Date.now() - lastTick) / 1000);
   await update({ status: 'paused', timer_seconds: Math.max(0, row.timer_seconds - elapsed) });
 });
-$('previous').addEventListener('click', () => update({ level: Math.max(1, row.level - 1) }));
-$('next').addEventListener('click', () => update({ level: row.level + 1 }));
+$('previous').addEventListener('click', () => update({ level: Math.max(1, row.level - 1), ...(row.is_break ? { is_break: false } : {}) }));
+$('next').addEventListener('click', () => update({ level: row.level + 1, ...(row.is_break ? { is_break: false } : {}) }));
 $('plus').addEventListener('click', () => update({ timer_seconds: row.timer_seconds + 60 }));
 $('minus').addEventListener('click', () => update({ timer_seconds: Math.max(0, row.timer_seconds - 60) }));
 $('logout').addEventListener('click', () => { sessionStorage.removeItem('trip-td-unlocked'); location.assign('login.html'); });
@@ -103,8 +104,8 @@ async function refresh() {
   try {
     const latest = await TripShared.read();
     if (writing || revision !== currentRevision) return;
+    if (!row || !latest || row.status !== latest.status || row.timer_seconds !== latest.timer_seconds) lastTick = Date.now();
     row = latest;
-    lastTick = Date.now();
     connection = row ? 'connected' : 'missing';
     render();
   } catch {
