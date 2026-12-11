@@ -51,6 +51,24 @@ For the configuration file and where to find the public credentials, see
    PostgreSQL policies combine with OR and can otherwise expose phone numbers
    or permit unauthorized writes.
 
+   If `trip_tournament` exists without a `state` column, back up its data and
+   add the column before applying the policies:
+
+   ```sql
+   alter table public.trip_tournament add column if not exists state jsonb;
+   ```
+
+   The app uses `state`, not legacy timer or table columns. If row 1 already
+   exists with a null `state`, migrate its tournament data into the JSON format
+   below, or initialize an empty tournament only after confirming the old data
+   is no longer needed:
+
+   ```sql
+   update public.trip_tournament
+     set state = '{"stage":0,"remaining":1200,"end":null,"players":[]}'::jsonb
+     where id = 1 and state is null;
+   ```
+
    ```sql
    alter table public.trip_players enable row level security;
    alter table public.trip_tournament enable row level security;
