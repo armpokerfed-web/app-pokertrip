@@ -3,6 +3,9 @@ const translations = {
   ru: { playersTab: 'Игроки', director: 'ТУРНИРНЫЙ ДИРЕКТОР', logout: 'Выйти', start: 'Старт', pause: 'Пауза', previous: 'Назад', next: 'Далее', minute: 'мин', level: 'Уровень', loading: 'Подключение к турниру…', connected: 'Подключено', unavailable: 'Нет соединения', missing: 'Турнир не найден.', updateError: 'Не удалось сохранить.' },
   hy: { playersTab: 'Խաղացողներ', director: 'ՄՐՑԱՇԱՐԻ ՏՆՕՐԵՆ', logout: 'Դուրս գալ', start: 'Սկսել', pause: 'Դադար', previous: 'Նախորդ', next: 'Հաջորդ', minute: 'րոպե', level: 'Մակարդակ', loading: 'Միանում է մրցաշարին…', connected: 'Միացված է', unavailable: 'Կապը հասանելի չէ', missing: 'Մրցաշարը չի գտնվել։', updateError: 'Չհաջողվեց պահպանել։' }
 };
+Object.assign(translations.en, { rebuy: 'Rebuy +20,000', addon: 'Add-on +20,000', eliminate: 'Eliminated', finish: 'Finish Tournament', confirmFinish: 'Finish the tournament?', yes: 'Yes', no: 'No', newTournament: 'New Tournament', playerError: 'Unable to load or update players. Check director sign-in and tournament setup.', eliminated: 'Eliminated', winner: 'Winner', finishFirst: 'Eliminate players until one winner remains.' });
+Object.assign(translations.ru, { rebuy: 'Ребай +20 000', addon: 'Аддон +20 000', eliminate: 'Вылетел', finish: 'Закончить турнир', confirmFinish: 'Закончить турнир?', yes: 'Да', no: 'Нет', newTournament: 'Новый турнир', playerError: 'Не удалось загрузить или обновить игроков. Проверьте вход директора и настройки турнира.', eliminated: 'Вылетел', winner: 'Победитель', finishFirst: 'Оставьте одного победителя.' });
+Object.assign(translations.hy, { rebuy: 'Ռեբայ +20 000', addon: 'Ադոն +20 000', eliminate: 'Դուրս է մնացել', finish: 'Ավարտել մրցաշարը', confirmFinish: 'Ավարտե՞լ մրցաշարը', yes: 'Այո', no: 'Ոչ', newTournament: 'Նոր մրցաշար', playerError: 'Հնարավոր չէ բեռնել կամ թարմացնել խաղացողներին։ Ստուգեք տնօրենի մուտքը և մրցաշարի կարգավորումները։', eliminated: 'Դուրս է մնացել', winner: 'Հաղթող', finishFirst: 'Թողեք մեկ հաղթողի։' });
 const $ = id => document.getElementById(id);
 let language = localStorage.getItem('trip-td-language') || 'en';
 if (!translations[language]) language = 'en';
@@ -11,6 +14,10 @@ let connection = 'loading';
 let writing = false;
 let lastTick = 0;
 let revision = 0;
+let tournamentPlayers = null;
+let playerError = '';
+let playerLoading = false;
+let playerRevision = 0;
 const t = key => translations[language][key];
 
 function render() {
@@ -24,6 +31,83 @@ function render() {
   for (const id of ['previous', 'next']) $(id).disabled = writing || !row || !Number.isFinite(row.level);
   $('start').disabled ||= row?.status === 'running';
   $('pause').disabled ||= row?.status !== 'running';
+  renderPlayers();
+}
+function renderPlayers() {
+  const list = $('players-list');
+  list.replaceChildren();
+  $('players-status').textContent = playerError ? t(playerError) : '';
+  $('finish').hidden = !!row?.tournament_finished;
+  $('new-tournament').hidden = !row?.tournament_finished;
+  $('finish').disabled = writing || playerLoading || !tournamentPlayers;
+  $('new-tournament').disabled = writing || playerLoading;
+  if (!tournamentPlayers) return;
+  const remaining = tournamentPlayers.filter(player => !player.eliminated).length;
+  tournamentPlayers.forEach(player => {
+    const item = document.createElement('div');
+    item.className = 'player';
+    const name = document.createElement('div');
+    name.className = 'player-name';
+    name.textContent = player.name;
+    item.append(name);
+    const meta = document.createElement('div');
+    meta.className = 'player-meta';
+    meta.textContent = player.eliminated ? `${t('eliminated')} · #${player.place} · ${player.points}` : player.place === 1 ? t('winner') : `Rebuy: ${player.rebuys} · Add-on: ${player.addons}`;
+    item.append(meta);
+    const actions = document.createElement('div');
+    actions.className = 'player-actions';
+    for (const [action, label] of [['rebuy', 'rebuy'], ['addon', 'addon'], ['eliminate', 'eliminate']]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = t(label);
+      button.disabled = writing || playerLoading || !!row?.tournament_finished || player.eliminated || player.place === 1 || (action === 'eliminate' && remaining <= 1);
+      button.addEventListener('click', () => playerAction(action, player.id));
+      actions.append(button);
+    }
+    item.append(actions);
+    list.append(item);
+  });
+}
+async function loadPlayers() {
+  const currentRevision = playerRevision;
+  try {
+    const players = await TripShared.tournamentPlayers();
+    if (currentRevision !== playerRevision) return;
+    tournamentPlayers = players;
+    playerError = '';
+  } catch {
+    if (currentRevision !== playerRevision) return;
+    playerError = 'playerError';
+  }
+  renderPlayers();
+}
+async function playerAction(action, id = null) {
+  if (writing || playerLoading || !row) return;
+  if (action === 'finish' && tournamentPlayers?.filter(player => !player.eliminated).length !== 1) {
+    playerError = 'finishFirst';
+    renderPlayers();
+    return;
+  }
+  writing = true;
+  playerLoading = true;
+  revision++;
+  playerRevision++;
+  render();
+  try {
+    await TripShared.tournamentAction(action, id);
+    const [latest, players] = await Promise.all([TripShared.read(), TripShared.tournamentPlayers()]);
+    if (!latest || row.status !== latest.status || row.timer_seconds !== latest.timer_seconds) lastTick = Date.now();
+    row = latest;
+    tournamentPlayers = players;
+    playerError = '';
+    $('finish-confirm').hidden = true;
+  } catch {
+    playerError = 'playerError';
+  } finally {
+    writing = false;
+    playerLoading = false;
+    render();
+  }
 }
 function renderClock() {
   const seconds = row && Number.isFinite(row.timer_seconds) ? Math.max(0, Math.floor(row.timer_seconds)) : null;
@@ -82,7 +166,11 @@ $('previous').addEventListener('click', () => update({ level: Math.max(1, row.le
 $('next').addEventListener('click', () => update({ level: row.level + 1, ...(row.is_break ? { is_break: false } : {}) }));
 $('plus').addEventListener('click', () => update({ timer_seconds: row.timer_seconds + 60 }));
 $('minus').addEventListener('click', () => update({ timer_seconds: Math.max(0, row.timer_seconds - 60) }));
-$('logout').addEventListener('click', () => { sessionStorage.removeItem('trip-td-unlocked'); location.assign('login.html'); });
+$('logout').addEventListener('click', () => { TripShared.signOut(); sessionStorage.removeItem('trip-td-unlocked'); location.assign('login.html'); });
+$('finish').addEventListener('click', () => { $('finish-confirm').hidden = false; });
+$('finish-no').addEventListener('click', () => { $('finish-confirm').hidden = true; });
+$('finish-yes').addEventListener('click', () => playerAction('finish'));
+$('new-tournament').addEventListener('click', () => playerAction('new'));
 async function initialize() {
   if (sessionStorage.getItem('trip-td-unlocked') !== '1' || localStorage.getItem('trip-td-password') === null) {
     location.assign('login.html');
@@ -97,9 +185,11 @@ async function initialize() {
     connection = 'unavailable';
   }
   render();
+  loadPlayers();
 }
 async function refresh() {
   if (writing) return;
+  loadPlayers();
   const currentRevision = revision;
   try {
     const latest = await TripShared.read();

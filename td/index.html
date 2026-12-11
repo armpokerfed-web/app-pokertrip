@@ -41,6 +41,20 @@
           <button type="button" id="minus">−1 <span data-i18n="minute">min</span></button>
         </div>
       </section>
+      <section class="card">
+        <h2 data-i18n="playersTab">Players</h2>
+        <p id="players-status" class="muted" role="status"></p>
+        <div id="players-list"></div>
+      </section>
+      <section class="card reset-row">
+        <button id="finish" type="button" data-i18n="finish">Finish Tournament</button>
+        <div id="finish-confirm" hidden>
+          <p data-i18n="confirmFinish">Finish the tournament?</p>
+          <button id="finish-yes" type="button" data-i18n="yes">Yes</button>
+          <button id="finish-no" type="button" data-i18n="no">No</button>
+        </div>
+        <button id="new-tournament" type="button" data-i18n="newTournament" hidden>New Tournament</button>
+      </section>
     </section>
   </main>
 </body>

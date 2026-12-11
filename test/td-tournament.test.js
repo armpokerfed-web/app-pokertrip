@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-async function dashboard(initial, write = async () => {}) {
+async function dashboard(initial, write = async () => {}, players = [], action = async () => {}) {
   const elements = new Map();
   const intervals = new Map();
   const element = () => ({
@@ -23,7 +23,7 @@ async function dashboard(initial, write = async () => {}) {
     sessionStorage: { getItem: () => '1', removeItem() {} },
     location: { assign() {} },
     document: { documentElement: {}, getElementById: get, createElement: element, querySelectorAll: () => [] },
-    TripShared: { read: async () => initial, write },
+    TripShared: { read: async () => initial, write, tournamentPlayers: async () => players, tournamentAction: action },
     Date: { now: () => now },
     setInterval: (callback, ms) => intervals.set(ms, callback),
   };
@@ -54,6 +54,40 @@ test('TD persists start and pause without displaying debug columns', async () =>
   await page.intervals.get(1000)();
   assert.equal(writes.length, 5);
   assert.equal(page.get('clock').textContent, '20:55');
+});
+
+test('TD manages registered players and requires confirmation before finishing', async () => {
+  const calls = [];
+  const players = [
+    { id: 'a', name: '<Alice>', eliminated: false, rebuys: 0, addons: 0, place: null },
+    { id: 'b', name: 'Bob', eliminated: false, rebuys: 0, addons: 0, place: null },
+  ];
+  const row = { timer_seconds: 1200, level: 1, status: 'paused', tournament_finished: false };
+  const page = await dashboard(row, async () => {}, players, async (action, id) => {
+    calls.push([action, id]);
+    if (action === 'eliminate') { players[0].eliminated = true; players[0].place = 2; players[1].place = 1; }
+    if (action === 'finish') row.tournament_finished = true;
+    if (action === 'new') row.tournament_finished = false;
+  });
+  let list = page.get('players-list').children;
+  assert.equal(list.length, 2);
+  assert.equal(list[0].children[0].textContent, '<Alice>');
+  await list[0].children[2].children[0].click();
+  list = page.get('players-list').children;
+  await list[0].children[2].children[1].click();
+  await page.get('finish').click();
+  await page.get('finish-yes').click();
+  assert.equal(page.get('players-status').textContent, 'Eliminate players until one winner remains.');
+  assert.equal(calls.length, 2);
+  await page.get('finish-no').click();
+  assert.equal(page.get('finish-confirm').hidden, true);
+  list = page.get('players-list').children;
+  await list[0].children[2].children[2].click();
+  await page.get('finish').click();
+  await page.get('finish-yes').click();
+  assert.equal(page.get('new-tournament').hidden, false);
+  await page.get('new-tournament').click();
+  assert.deepEqual(calls, [['rebuy', 'a'], ['addon', 'a'], ['eliminate', 'a'], ['finish', null], ['new', null]]);
 });
 
 test('TD advances through the fourth level, break and fifth level', async () => {

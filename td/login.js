@@ -3,6 +3,9 @@ const messages = {
   ru: { players: 'Игроки', director: 'ТУРНИРНЫЙ ДИРЕКТОР', welcome: 'Турнирный директор', intro: 'Введите пароль для управления турниром.', setup: 'Установить пароль TD', password: 'Пароль TD', enter: 'Войти', error: 'Неверный пароль.', storageError: 'Нет доступа к хранилищу пароля.', loading: 'Подключение к турниру…', connected: 'Подключено', unavailable: 'Нет соединения', missing: 'Турнир не найден.' },
   hy: { players: 'Խաղացողներ', director: 'ՄՐՑԱՇԱՐԻ ՏՆՕՐԵՆ', welcome: 'Մրցաշարի տնօրեն', intro: 'Մրցաշարը կառավարելու համար մուտքագրեք գաղտնաբառը։', setup: 'Սահմանել TD գաղտնաբառ', password: 'TD գաղտնաբառ', enter: 'Մուտք', error: 'Սխալ գաղտնաբառ։', storageError: 'Գաղտնաբառի պահոցն անհասանելի է։', loading: 'Միանում է մրցաշարին…', connected: 'Միացված է', unavailable: 'Կապը հասանելի չէ', missing: 'Մրցաշարը չի գտնվել։' }
 };
+messages.en.authError = 'Director sign-in failed. Check the Supabase account and password.';
+messages.ru.authError = 'Не удалось войти. Проверьте учётную запись Supabase и пароль.';
+messages.hy.authError = 'Մուտքը չհաջողվեց։ Ստուգեք Supabase հաշիվը և գաղտնաբառը։';
 const passwordKey = 'trip-td-password';
 const sessionKey = 'trip-td-unlocked';
 let connection = 'loading';
@@ -40,6 +43,10 @@ document.getElementById('login-form').addEventListener('submit', async event => 
     const verifier = saved === null ? { salt: Array.from(crypto.getRandomValues(new Uint8Array(16))) } : JSON.parse(saved);
     const hash = await passwordHash(password, verifier.salt);
     if (saved !== null && verifier.hash !== hash) { error.textContent = messages[language].error; return; }
+    if (window.TRIP_SUPABASE?.directorEmail) {
+      try { await TripShared.signIn(password); }
+      catch { error.textContent = messages[language].authError; return; }
+    }
     if (saved === null) localStorage.setItem(passwordKey, JSON.stringify({ salt: verifier.salt, hash }));
     sessionStorage.setItem(sessionKey, '1');
     location.assign('./');
