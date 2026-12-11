@@ -9,8 +9,8 @@ project as described in [SUPABASE-SETUP.md](SUPABASE-SETUP.md).
 
 ## Tournament director and TV
 
-Open `/td/` and set a TD password on the first visit. It is stored only in that
-browser's localStorage; subsequent visits require the same password. Logging
+Open `/td/` and set a TD password on the first visit. A salted password verifier
+is stored only in that browser's localStorage; subsequent visits require the same password. Logging
 out locks the page, while clearing browser storage removes the password. Open
 `/tv/` on the monitor; it polls tournament row `id = 1` every three seconds.
 Choose TV language via `?lang=hy`, `?lang=ru` or `?lang=en`.
