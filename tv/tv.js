@@ -61,4 +61,4 @@ async function refresh() {
 }
 $('connection').textContent = t('loading');
 refresh();
-setInterval(refresh, 3000);
+setInterval(refresh, 1000);
