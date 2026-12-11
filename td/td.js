@@ -8,9 +8,9 @@ let language = localStorage.getItem('trip-td-language') || 'en';
 if (!translations[language]) language = 'en';
 let row = null;
 let connection = 'loading';
-let running = false;
 let writing = false;
 let lastTick = 0;
+let revision = 0;
 const t = key => translations[language][key];
 
 function render() {
@@ -19,12 +19,11 @@ function render() {
   document.querySelectorAll('[data-lang]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lang === language)));
   $('connection').textContent = t(connection);
   $('stage-label').textContent = row && row.level != null ? `${t('level')} ${row.level}` : '';
-  const seconds = row && Number.isFinite(row.timer_seconds) ? Math.max(0, Math.floor(row.timer_seconds)) : null;
-  $('clock').textContent = seconds === null ? '--:--' : `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  const seconds = renderClock();
   for (const id of ['start', 'pause', 'plus', 'minus']) $(id).disabled = writing || seconds === null;
   for (const id of ['previous', 'next']) $(id).disabled = writing || !row || !Number.isFinite(row.level);
-  $('start').disabled ||= running;
-  $('pause').disabled ||= !running;
+  $('start').disabled ||= row?.status === 'running';
+  $('pause').disabled ||= row?.status !== 'running';
   $('columns').replaceChildren();
   if (row) Object.entries(row).forEach(([key, value]) => {
     const line = document.createElement('p');
@@ -32,40 +31,52 @@ function render() {
     $('columns').append(line);
   });
 }
-async function update(values) {
+function renderClock() {
+  const seconds = row && Number.isFinite(row.timer_seconds) ? Math.max(0, Math.floor(row.timer_seconds)) : null;
+  $('clock').textContent = seconds === null ? '--:--' : `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  return seconds;
+}
+async function update(values, clockOnly = false) {
   if (writing || !row) return false;
   writing = true;
-  render();
+  revision++;
+  if (!clockOnly) render();
   try {
     await TripShared.write(values);
     Object.assign(row, values);
     connection = 'connected';
     return true;
   } catch {
-    running = false;
     connection = 'updateError';
     return false;
   } finally {
     writing = false;
-    render();
+    if (clockOnly && connection === 'connected') renderClock();
+    else render();
   }
 }
 async function tick() {
-  if (!running || writing) return;
+  if (!row || row.status !== 'running' || writing) return;
   const elapsed = Math.floor((Date.now() - lastTick) / 1000);
   if (elapsed < 1) return;
   lastTick += elapsed * 1000;
   const seconds = Math.max(0, row.timer_seconds - elapsed);
-  if (seconds === 0) running = false;
-  await update({ timer_seconds: seconds });
+  const saved = await update(seconds === 0 ? { timer_seconds: 0, status: 'paused' } : { timer_seconds: seconds }, seconds !== 0);
+  if (!saved) lastTick -= elapsed * 1000;
 }
 document.querySelectorAll('[data-lang]').forEach(button => button.addEventListener('click', () => {
   language = button.dataset.lang;
   localStorage.setItem('trip-td-language', language);
   render();
 }));
-$('start').addEventListener('click', () => { running = true; lastTick = Date.now(); render(); });
-$('pause').addEventListener('click', async () => { await tick(); running = false; render(); });
+$('start').addEventListener('click', async () => {
+  if (await update({ status: 'running' })) lastTick = Date.now();
+});
+$('pause').addEventListener('click', async () => {
+  if (!row || writing || row.status !== 'running') return;
+  const elapsed = Math.floor((Date.now() - lastTick) / 1000);
+  await update({ status: 'paused', timer_seconds: Math.max(0, row.timer_seconds - elapsed) });
+});
 $('previous').addEventListener('click', () => update({ level: Math.max(1, row.level - 1) }));
 $('next').addEventListener('click', () => update({ level: row.level + 1 }));
 $('plus').addEventListener('click', () => update({ timer_seconds: row.timer_seconds + 60 }));
@@ -79,11 +90,30 @@ async function initialize() {
   render();
   try {
     row = await TripShared.read();
+    lastTick = Date.now();
     connection = row ? 'connected' : 'missing';
   } catch {
     connection = 'unavailable';
   }
   render();
 }
+async function refresh() {
+  if (writing) return;
+  const currentRevision = revision;
+  try {
+    const latest = await TripShared.read();
+    if (writing || revision !== currentRevision) return;
+    row = latest;
+    lastTick = Date.now();
+    connection = row ? 'connected' : 'missing';
+    render();
+  } catch {
+    if (!writing && revision === currentRevision) {
+      connection = 'unavailable';
+      render();
+    }
+  }
+}
 initialize();
 setInterval(tick, 1000);
+setInterval(refresh, 3000);

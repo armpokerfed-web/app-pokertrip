@@ -98,7 +98,7 @@ test('all pages load the same configuration before the shared client', () => {
   }
 });
 
-test('TV polls and renders the actual tournament row', async () => {
+test('TV polls and renders tournament facts without exposing debug columns', async () => {
   function element() {
     return {
       textContent: '', children: [], dataset: {},
@@ -109,7 +109,7 @@ test('TV polls and renders the actual tournament row', async () => {
   }
   const elements = new Map();
   const intervals = new Map();
-  let remote = { id: 1, timer_seconds: 1200, level: 1, extra: '<value>' };
+  let remote = { id: 1, timer_seconds: 1200, level: 1, extra: '<value>', players_left: 8, total_chips: 200000, avg_stack: 25000 };
   const context = {
     location: { search: '?lang=ru' }, URLSearchParams,
     document: {
@@ -127,11 +127,16 @@ test('TV polls and renders the actual tournament row', async () => {
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(elements.get('clock').textContent, '20:00');
   assert.equal(elements.get('stage').textContent, 'Уровень 1');
-  assert.equal(elements.get('columns').children[3].children[1].textContent, '<value>');
+  assert.equal(elements.get('blinds').textContent, '100 / 200');
+  assert.equal(elements.get('players-left').textContent, '8');
+  assert.equal(elements.get('total-chips').textContent.replace(/\s/g, ''), '200000');
+  assert.equal(elements.get('avg-stack').textContent.replace(/\s/g, ''), '25000');
+  assert.equal(elements.has('columns'), false);
   remote = { id: 1, timer_seconds: 700, level: 2 };
   await intervals.get(3000)();
   assert.equal(elements.get('clock').textContent, '11:40');
   assert.equal(elements.get('stage').textContent, 'Уровень 2');
+  assert.equal(elements.get('blinds').textContent, '200 / 400');
 });
 
 test('TV reports initial failures and retries without demo players', async () => {

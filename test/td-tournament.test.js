@@ -33,20 +33,30 @@ async function dashboard(initial, write = async () => {}) {
   return { get, intervals, advance: ms => { now += ms; } };
 }
 
-test('TD displays runtime columns and updates only the selected existing fields', async () => {
+test('TD persists start and pause and updates the clock without rebuilding columns', async () => {
   const writes = [];
-  const page = await dashboard({ id: 1, timer_seconds: 1200, level: 1, other: '<value>' }, async values => writes.push({ ...values }));
+  const page = await dashboard({ id: 1, timer_seconds: 1200, level: 1, other: '<value>', status: 'paused' }, async values => writes.push({ ...values }));
   assert.equal(page.get('clock').textContent, '20:00');
   assert.equal(page.get('stage-label').textContent, 'Level 1');
   assert.equal(page.get('columns').children[3].textContent, 'other: <value>');
   await page.get('next').click();
   await page.get('plus').click();
   assert.deepEqual(writes, [{ level: 2 }, { timer_seconds: 1260 }]);
-  page.get('start').click();
+  await page.get('start').click();
+  const columns = page.get('columns').children;
   page.advance(3000);
   await page.intervals.get(1000)();
-  assert.deepEqual(writes[2], { timer_seconds: 1257 });
+  assert.deepEqual(writes[2], { status: 'running' });
+  assert.deepEqual(writes[3], { timer_seconds: 1257 });
+  assert.equal(page.get('columns').children, columns);
   assert.equal(page.get('clock').textContent, '20:57');
+  page.advance(2000);
+  await page.get('pause').click();
+  assert.deepEqual(writes[4], { status: 'paused', timer_seconds: 1255 });
+  page.advance(5000);
+  await page.intervals.get(1000)();
+  assert.equal(writes.length, 5);
+  assert.equal(page.get('clock').textContent, '20:55');
 });
 
 test('TD disables controls for absent columns and reports update errors separately', async () => {
@@ -58,4 +68,26 @@ test('TD disables controls for absent columns and reports update errors separate
   await failed.get('next').click();
   assert.equal(failed.get('connection').textContent, 'Update failed.');
   assert.equal(failed.get('stage-label').textContent, 'Level 1');
+});
+
+test('TD follows a remotely paused timer and does not start after a failed write', async () => {
+  const remote = { id: 1, timer_seconds: 30, level: 1, status: 'running' };
+  const writes = [];
+  const page = await dashboard(remote, async values => {
+    writes.push({ ...values });
+    if (values.status === 'running') throw new Error('denied');
+  });
+  remote.status = 'paused';
+  remote.timer_seconds = 22;
+  await page.intervals.get(3000)();
+  page.advance(5000);
+  await page.intervals.get(1000)();
+  assert.equal(page.get('clock').textContent, '00:22');
+  assert.deepEqual(writes, []);
+  await page.get('start').click();
+  page.advance(5000);
+  await page.intervals.get(1000)();
+  assert.deepEqual(writes, [{ status: 'running' }]);
+  assert.equal(page.get('clock').textContent, '00:22');
+  assert.equal(page.get('connection').textContent, 'Update failed.');
 });
