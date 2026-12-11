@@ -15,10 +15,12 @@ out locks the page, while clearing browser storage removes the password. Open
 `/tv/` on the monitor; it polls tournament row `id = 1` every three seconds.
 Choose TV language via `?lang=hy`, `?lang=ru` or `?lang=en`.
 
-Both pages display the columns returned by `select *` on `trip_tournament`.
-TD can change the existing `level` and `timer_seconds` columns when present.
-The timer runs while the TD page is open; pausing or closing that page stops it.
-No other tournament columns or default values are required.
+TD can change the existing `level`, `timer_seconds`, and `status` columns.
+Start and pause save the status to Supabase. The TD page must remain open to
+advance and save the timer; if it closes, the last saved value remains until a
+TD page is opened again. TV polls the saved value every three seconds and shows
+the first four levels' blinds and available `players_left`, `total_chips`, and
+`avg_stack` values. It does not display other database columns.
 
 **The local password is not server-side authentication.** Anyone with access
 to the public Supabase key and update permissions can bypass it. The tournament
