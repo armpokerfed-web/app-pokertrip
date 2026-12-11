@@ -55,14 +55,14 @@ const TripShared = (() => {
     return session.access_token;
   }
   async function read() {
-    const rows = await request('/rest/v1/trip_tournament?id=eq.1&select=state');
-    return rows.length ? rows[0].state : null;
+    const rows = await request('/rest/v1/trip_tournament?id=eq.1&select=*');
+    return rows.length ? rows[0] : null;
   }
-  async function write(state) {
+  async function write(values) {
     await request('/rest/v1/trip_tournament?id=eq.1', {
       method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
-      body: JSON.stringify({ state })
-    }, await token()).then(rows => {
+      body: JSON.stringify(values)
+    }).then(rows => {
       if (!rows.length) throw new Error('Tournament row not found');
     });
   }

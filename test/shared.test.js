@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-test('shared tournament reads publicly and writes with a director session', async () => {
+test('shared tournament reads and writes row columns publicly while player administration remains authenticated', async () => {
   const requests = [];
   const storage = new Map();
   const context = {
@@ -19,22 +19,21 @@ test('shared tournament reads publicly and writes with a director session', asyn
     fetch: async (url, options) => {
       requests.push({ url, options });
       if (url.includes('/auth/')) return { ok: true, json: async () => ({ access_token: 'director-token', refresh_token: 'refresh', expires_in: 3600 }) };
-      return { ok: true, json: async () => [{ state: { stage: 0, players: [] } }] };
+      return { ok: true, json: async () => [{ id: 1, timer_seconds: 1200, level: 1 }] };
     },
   };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'shared.js'), 'utf8') + '\nglobalThis.shared = TripShared;', context);
   const shared = context.shared;
   assert.equal(shared.configured, true);
-  await shared.read();
-  assert.match(requests[0].url, /\/trip_tournament\?id=eq\.1&select=state$/);
+  assert.equal((await shared.read()).timer_seconds, 1200);
+  assert.match(requests[0].url, /\/trip_tournament\?id=eq\.1&select=\*$/);
   assert.equal(requests[0].options.headers.Authorization, 'Bearer ' + 'public-key');
-  await assert.rejects(shared.write({ stage: 0 }), /Sign in required/);
+  await shared.write({ level: 2 });
+  assert.equal(requests[1].options.method, 'PATCH');
+  assert.equal(requests[1].options.headers.Authorization, 'Bearer ' + 'public-key');
+  assert.equal(requests[1].options.body, '{"level":2}');
   await shared.signIn('password');
-  await shared.write({ stage: 1 });
-  assert.equal(requests[2].options.method, 'PATCH');
-  assert.equal(requests[2].options.headers.Authorization, 'Bearer ' + 'director-token');
-  assert.equal(requests[2].options.body, '{"state":{"stage":1}}');
   await shared.register('Alice', '123');
   assert.match(requests[3].url, /\/trip_players$/);
   assert.equal(requests[3].options.headers.Authorization, 'Bearer ' + 'public-key');
@@ -99,7 +98,7 @@ test('all pages load the same configuration before the shared client', () => {
   }
 });
 
-test('TV polls the shared tournament and derives the running clock and seats', async () => {
+test('TV polls and renders the actual tournament row', async () => {
   function element() {
     return {
       textContent: '', children: [], dataset: {},
@@ -110,11 +109,7 @@ test('TV polls the shared tournament and derives the running clock and seats', a
   }
   const elements = new Map();
   const intervals = new Map();
-  let now = 100000;
-  let remote = { stage: 0, remaining: 1200, end: now + 5000, players: [
-    { name: '<Alice> Smith', phone: 'secret', table: 0, seat: 1, rebuys: 1, addons: 0, place: null },
-    { name: 'Bob Jones', phone: 'secret', table: 1, seat: 2, rebuys: 0, addons: 0, place: 2, points: 15 },
-  ] };
+  let remote = { id: 1, timer_seconds: 1200, level: 1, extra: '<value>' };
   const context = {
     location: { search: '?lang=ru' }, URLSearchParams,
     document: {
@@ -125,26 +120,18 @@ test('TV polls the shared tournament and derives the running clock and seats', a
       createElement: element,
     },
     TripShared: { configured: true, read: async () => remote },
-    Date: { now: () => now },
     setInterval: (callback, ms) => intervals.set(ms, callback),
   };
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'tv', 'tv.js'), 'utf8'), context);
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(elements.get('clock').textContent, '00:05');
-  assert.equal(elements.get('players-left').textContent, '1 / 2');
-  assert.equal(elements.get('average-stack').textContent, '60,000');
-  const firstTable = elements.get('tables').children[0];
-  assert.equal(firstTable.children[1].children[1].textContent, '<Alice>');
-  assert.equal(elements.get('results').children[0].textContent, 'Bob · 15');
-  now += 6000;
-  intervals.get(1000)();
-  assert.equal(elements.get('stage').textContent, 'Уровень 2');
-  assert.equal(elements.get('clock').textContent, '19:59');
-  remote = { stage: 1, remaining: 700, end: null, players: [] };
+  assert.equal(elements.get('clock').textContent, '20:00');
+  assert.equal(elements.get('stage').textContent, 'Уровень 1');
+  assert.equal(elements.get('columns').children[3].children[1].textContent, '<value>');
+  remote = { id: 1, timer_seconds: 700, level: 2 };
   await intervals.get(3000)();
   assert.equal(elements.get('clock').textContent, '11:40');
-  assert.equal(elements.get('players-left').textContent, '0 / 0');
+  assert.equal(elements.get('stage').textContent, 'Уровень 2');
 });
 
 test('TV reports initial failures and retries without demo players', async () => {
@@ -165,7 +152,7 @@ test('TV reports initial failures and retries without demo players', async () =>
     },
     TripShared: { configured: true, read: async () => {
       if (fails) throw new Error('offline');
-      return { stage: 0, remaining: 1200, end: null, players: [] };
+      return { id: 1, timer_seconds: 1200, level: 1 };
     } },
     setInterval: (callback, ms) => intervals.set(ms, callback),
   };
@@ -178,5 +165,5 @@ test('TV reports initial failures and retries without demo players', async () =>
   fails = false;
   await intervals.get(3000)();
   assert.equal(elements.get('connection').textContent, '');
-  assert.equal(elements.get('players-left').textContent, '0 / 0');
+  assert.equal(elements.get('clock').textContent, '20:00');
 });

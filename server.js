@@ -10,7 +10,6 @@ const SESSION_TIME = 8 * 60 * 60 * 1000;
 const RATE_WINDOW = 15 * 60 * 1000;
 const GLOBAL_BURST = 10;
 const GLOBAL_REFILL_MS = 10 * 1000;
-const PUBLIC_TD = new Set(['/td/login.html', '/td/login.js', '/td/login.css']);
 const scrypt = promisify(crypto.scrypt);
 const SCRYPT_OPTIONS = { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
 const MIME = {
@@ -204,11 +203,6 @@ function createServer({ root = __dirname, password = process.env.TD_PASSWORD } =
       if (req.method !== 'GET' && req.method !== 'HEAD') return reply(res, 405, 'Method not allowed', { Allow: 'GET, HEAD' });
       if (pathname === '/td') return reply(res, 302, '', { Location: '/td/' });
       if (pathname === '/tv') return reply(res, 302, '', { Location: '/tv/' });
-      if (pathname === '/td/login.html' && authenticated(req)) return reply(res, 302, '', { Location: '/td/' });
-      if (pathname.startsWith('/td/') && !PUBLIC_TD.has(pathname) && !authenticated(req)) {
-        if (pathname.endsWith('/') || pathname.endsWith('.html')) return reply(res, 302, '', { Location: '/td/login.html' });
-        return reply(res, 401, 'Authentication required');
-      }
       return await serve(req, res, pathname);
     } catch {
       if (!res.headersSent) reply(res, 500, 'Internal server error');

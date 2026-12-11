@@ -197,12 +197,12 @@ async function refresh() {
   const sequence = ++refreshSequence;
   const [players, tournament] = await Promise.allSettled([TripShared.players(), TripShared.read()]);
   const playersValid = players.status === 'fulfilled' && Array.isArray(players.value);
-  const tournamentValid = tournament.status === 'fulfilled' && tournament.value && Array.isArray(tournament.value.players);
+  const tournamentValid = tournament.status === 'fulfilled';
   if (playersValid && sequence > playersSequence) {
     data.players = players.value;
     playersSequence = sequence;
   }
-  if (tournamentValid) data.results = tournament.value.players.filter(player => player.points != null);
+  if (tournamentValid) data.results = Array.isArray(tournament.value?.players) ? tournament.value.players.filter(player => player.points != null) : [];
   connectionError = !playersValid || !tournamentValid;
   render();
 }

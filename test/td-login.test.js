@@ -5,68 +5,70 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { webcrypto } = require('node:crypto');
+const { TextEncoder } = require('node:util');
 
-async function login({ authResponse, sessionResponse, serverResponse, directorEmail = 'director@example.invalid' }) {
+async function login(saved, value, fails = false) {
   const elements = new Map();
-  const button = {};
   const get = id => {
     if (!elements.has(id)) elements.set(id, {
       value: '', textContent: '', addEventListener(name, callback) { this[name] = callback; },
-      querySelector: () => button,
     });
     return elements.get(id);
   };
-  const calls = [];
+  const storage = new Map(saved === null ? [] : [['trip-td-password', saved]]);
+  const session = new Map();
   const redirects = [];
+  const calls = [];
+  const welcome = {};
   const context = {
-    window: { TRIP_SUPABASE: { url: 'https://example.supabase.co', anonKey: 'public-key', directorEmail } },
-    localStorage: { getItem: () => 'en', setItem() {} },
-    sessionStorage: { setItem() {} },
-    document: { documentElement: {}, getElementById: get, querySelectorAll: () => [] },
+    window: { TRIP_SUPABASE: { url: 'https://example.supabase.co', anonKey: 'public-key' } },
+    crypto: webcrypto, TextEncoder,
+    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
+    sessionStorage: { setItem: (key, value) => session.set(key, value) },
+    document: { documentElement: {}, getElementById: get, querySelector: () => welcome, querySelectorAll: () => [] },
     location: { assign: url => redirects.push(url) },
     fetch: async url => {
       calls.push(url);
-      if (url.includes('/auth/')) {
-        if (authResponse instanceof Error) throw authResponse;
-        return authResponse;
-      }
-      return url === 'session' ? sessionResponse : serverResponse;
+      if (fails) throw new Error('offline');
+      return { ok: true, json: async () => [{ id: 1, timer_seconds: 1200, level: 1 }] };
     },
   };
   vm.createContext(context);
   for (const file of ['shared.js', 'td/login.js']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
   }
-  get('password').value = 'test-password';
-  await get('login-form').submit({ preventDefault() {}, currentTarget: get('login-form') });
-  assert.equal(button.disabled, false);
-  return { error: get('error').textContent, calls, redirects };
+  await new Promise(resolve => setImmediate(resolve));
+  const title = welcome.textContent;
+  get('password').value = value;
+  const button = {};
+  await get('login-form').submit({ preventDefault() {}, currentTarget: { querySelector: () => button } });
+  return { error: get('error').textContent, connection: get('connection').textContent, calls, redirects, storage, session, title };
 }
 
-test('TD distinguishes invalid Supabase credentials from connection and configuration errors', async () => {
-  const invalid = await login({ authResponse: { ok: false, status: 400, text: async () => '{"error_code":"invalid_credentials","msg":"Invalid login credentials"}' } });
-  assert.equal(invalid.error, 'Wrong password.');
-  assert.equal(invalid.calls.length, 1);
-  const legacyInvalid = await login({ authResponse: { ok: false, status: 400, text: async () => '{"msg":"Invalid login credentials"}' } });
-  assert.equal(legacyInvalid.error, 'Wrong password.');
-  const offline = await login({ authResponse: new Error('offline') });
-  assert.equal(offline.error, 'Unable to connect. Please try again.');
-  const serverError = await login({ authResponse: { ok: false, status: 503, text: async () => '' } });
-  assert.equal(serverError.error, 'Unable to connect. Please try again.');
-  const unconfigured = await login({ directorEmail: '' });
-  assert.equal(unconfigured.error, 'Director authentication is not configured.');
-  assert.equal(unconfigured.calls.length, 0);
+test('TD provisions a password locally and unlocks without authentication requests', async () => {
+  const setup = await login(null, 'first-password');
+  assert.equal(setup.title, 'Set TD password');
+  assert.equal(setup.connection, 'Connected');
+  const verifier = setup.storage.get('trip-td-password');
+  assert.ok(verifier);
+  assert.ok(!verifier.includes('first-password'));
+  assert.equal(setup.session.get('trip-td-unlocked'), '1');
+  assert.deepEqual(setup.redirects, ['./']);
+  assert.match(setup.calls[0], /trip_tournament\?id=eq\.1&select=\*$/);
+  assert.equal(setup.calls.length, 1);
+  const next = await login(verifier, 'first-password');
+  assert.deepEqual(next.redirects, ['./']);
 });
 
-test('TD supports static hosting and keeps the optional server login gate', async () => {
-  const authResponse = { ok: true, json: async () => ({ access_token: 'access', refresh_token: 'refresh', expires_in: 3600 }) };
-  const staticSite = await login({ authResponse, sessionResponse: { ok: false, status: 404 } });
-  assert.deepEqual(staticSite.redirects, ['./']);
-  const rejected = await login({ authResponse, sessionResponse: { ok: true }, serverResponse: { ok: false, status: 401 } });
-  assert.equal(rejected.error, 'Wrong password.');
-  assert.deepEqual(rejected.redirects, []);
-  const unavailable = await login({ authResponse, sessionResponse: { ok: true }, serverResponse: { ok: false, status: 503 } });
-  assert.equal(unavailable.error, 'Unable to connect. Please try again.');
-  const success = await login({ authResponse, sessionResponse: { ok: true }, serverResponse: { ok: true } });
-  assert.deepEqual(success.redirects, ['./']);
+test('wrong passwords and select failures have independent messages', async () => {
+  const setup = await login(null, 'first-password');
+  const verifier = setup.storage.get('trip-td-password');
+  const wrong = await login(verifier, 'wrong');
+  assert.equal(wrong.error, 'Wrong password.');
+  assert.equal(wrong.connection, 'Connected');
+  assert.deepEqual(wrong.redirects, []);
+  const offline = await login(verifier, 'wrong', true);
+  assert.equal(offline.error, 'Wrong password.');
+  assert.equal(offline.connection, 'Connection unavailable');
 });
