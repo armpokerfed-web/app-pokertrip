@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#071e18">
   <title>TRIP Poker Club | Yerevan</title>
   <link rel="stylesheet" href="style.css">
+  <script src="supabase-config.js" defer></script>
+  <script src="shared.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -36,7 +38,6 @@
           <a class="button button-gold" href="#registration" data-i18n="join">Register to play <span>→</span></a>
           <a class="button button-outline" href="#rating" data-i18n="viewRating">View rating</a>
         </div>
-        <p class="hero-note"><span>✦</span> <span data-i18n="women">Entry is always free for women</span></p>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="art-ring"><div class="art-inner"><span class="art-suit">♠</span><span class="art-name">TRIP</span><span class="art-label">POKER CLUB</span></div></div>
@@ -73,7 +74,8 @@
           <div class="pagination"><button type="button" id="previous" data-i18n="previous">← Previous</button><span id="page-label"></span><button type="button" id="next" data-i18n="next">Next →</button></div>
         </div>
       </div>
-      <p class="storage-note" data-i18n="storageNote">Registration and results are saved only in this browser on this device. They are not shared with the club or other players.</p>
+      <p class="storage-note" data-i18n="storageNote">Registration is shared with the club. Phone numbers are visible only to the tournament director.</p>
+      <p id="connection" class="storage-note" role="status"></p>
     </section>
 
     <section class="section rating-section" id="rating">
@@ -85,20 +87,7 @@
         <div class="panel table-panel">
           <div class="panel-heading"><div><h3 data-i18n="leaderboard">Leaderboard</h3><p class="panel-description" data-i18n="leaderboardDetail">Sorted by total tournament points</p></div><span class="trophy" aria-hidden="true">♛</span></div>
           <div class="table-wrap"><table><thead><tr><th data-i18n="rank">Rank</th><th data-i18n="player">Player</th><th data-i18n="points">Points</th></tr></thead><tbody id="rating-list"></tbody></table></div>
-          <p id="rating-empty" class="empty" data-i18n="noResults">No results yet. Add tournament points to start the rating.</p>
-        </div>
-        <div class="panel">
-          <h3 data-i18n="addResult">Add tournament points</h3>
-          <p class="panel-description" data-i18n="addResultDetail">Record a player's points from a tournament.</p>
-          <form id="result-form">
-            <label for="tournament" data-i18n="tournament">Tournament</label>
-            <input id="tournament" name="tournament" maxlength="100" required data-i18n-placeholder="tournamentPlaceholder" placeholder="Tournament name">
-            <label for="result-player" data-i18n="player">Player</label>
-            <select id="result-player" name="player" required></select>
-            <label for="result-points" data-i18n="points">Points</label>
-            <input id="result-points" name="points" type="number" min="1" max="1000000" step="1" required placeholder="0">
-            <button class="button button-outline form-button" type="submit" data-i18n="saveResult">Save points <span>→</span></button>
-          </form>
+          <p id="rating-empty" class="empty" data-i18n="noResults">No results yet.</p>
         </div>
       </div>
     </section>

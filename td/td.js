@@ -8,7 +8,8 @@ const translations = {
     nextUp: 'Next', finished: 'Structure complete', table: 'Table', finalTable: 'Final table', empty: 'No players seated', seat: 'Seat', rebuy: 'Rebuy', addon: 'Add-on',
     eliminate: 'Eliminate', noResults: 'No finished players yet.', points: 'Points', confirmEliminate: 'Eliminate this player?', confirmReset: 'Reset the entire tournament? This cannot be undone.',
     registrationClosed: 'Registration closes after the first elimination.', full: 'Maximum 27 players.', winner: 'Winner',
-    sharedNote: 'Tournament is shared with TV.', syncError: 'Sync failed. Changes remain on this device and will be retried.', loading: 'Connecting to the shared tournament…'
+    sharedNote: 'Tournament is shared with TV.', syncError: 'Sync failed. Changes remain on this device and will be retried.', loading: 'Connecting to the shared tournament…',
+    registered: 'Registered players', deletePlayer: 'Delete', seatPlayer: 'Seat', confirmDelete: 'Delete this registration?', registrationError: 'Unable to load registrations.'
   },
   ru: {
     playersTab: 'Игроки', soon: 'скоро', director: 'ТУРНИРНЫЙ ДИРЕКТОР', localNote: 'Данные турнира сохраняются только в этом браузере на этом устройстве.', logout: 'Выйти',
@@ -19,7 +20,8 @@ const translations = {
     nextUp: 'Далее', finished: 'Структура завершена', table: 'Стол', finalTable: 'Финальный стол', empty: 'Нет игроков', seat: 'Место', rebuy: 'Ребай', addon: 'Аддон',
     eliminate: 'Выбыл', noResults: 'Пока нет результатов.', points: 'Очки', confirmEliminate: 'Игрок выбыл?', confirmReset: 'Сбросить весь турнир? Это действие нельзя отменить.',
     registrationClosed: 'Регистрация закрывается после первого выбывания.', full: 'Максимум 27 игроков.', winner: 'Победитель',
-    sharedNote: 'Турнир синхронизирован с TV.', syncError: 'Ошибка синхронизации. Изменения сохранены на устройстве; повторная попытка.', loading: 'Подключение к турниру…'
+    sharedNote: 'Турнир синхронизирован с TV.', syncError: 'Ошибка синхронизации. Изменения сохранены на устройстве; повторная попытка.', loading: 'Подключение к турниру…',
+    registered: 'Зарегистрированные игроки', deletePlayer: 'Удалить', seatPlayer: 'Посадить', confirmDelete: 'Удалить регистрацию?', registrationError: 'Не удалось загрузить регистрации.'
   },
   hy: {
     playersTab: 'Խաղացողներ', soon: 'շուտով', director: 'ՄՐՑԱՇԱՐԻ ՏՆՕՐԵՆ', localNote: 'Մրցաշարի տվյալները պահվում են միայն այս սարքի դիտարկչում։', logout: 'Դուրս գալ',
@@ -30,7 +32,8 @@ const translations = {
     nextUp: 'Հաջորդը', finished: 'Կառուցվածքն ավարտված է', table: 'Սեղան', finalTable: 'Եզրափակիչ սեղան', empty: 'Խաղացողներ չկան', seat: 'Տեղ', rebuy: 'Ռիբայ', addon: 'Ադդոն',
     eliminate: 'Դուրս է մնացել', noResults: 'Դեռ արդյունքներ չկան։', points: 'Միավորներ', confirmEliminate: 'Խաղացողը դո՞ւրս է մնացել։', confirmReset: 'Վերակայե՞լ ամբողջ մրցաշարը։ Գործողությունը հնարավոր չէ հետարկել։',
     registrationClosed: 'Գրանցումը փակվում է առաջին դուրս մնալուց հետո։', full: 'Առավելագույնը՝ 27 խաղացող։', winner: 'Հաղթող',
-    sharedNote: 'Մրցաշարը համաժամացվում է TV-ի հետ։', syncError: 'Համաժամացումը ձախողվեց։ Փոփոխությունները պահված են սարքում, կրկին կփորձենք։', loading: 'Միանում է մրցաշարին…'
+    sharedNote: 'Մրցաշարը համաժամացվում է TV-ի հետ։', syncError: 'Համաժամացումը ձախողվեց։ Փոփոխությունները պահված են սարքում, կրկին կփորձենք։', loading: 'Միանում է մրցաշարին…',
+    registered: 'Գրանցված խաղացողներ', deletePlayer: 'Ջնջել', seatPlayer: 'Նստեցնել', confirmDelete: 'Ջնջե՞լ գրանցումը։', registrationError: 'Չհաջողվեց բեռնել գրանցումները։'
   }
 };
 const levels = [[100,200],[200,400],[300,600],[400,800],[500,1000],[600,1200],[800,1600],[1000,2000],[1500,3000],[2000,4000],[3000,6000],[4000,8000],[5000,10000],[6000,12000],[8000,16000],[10000,20000],[15000,30000],[20000,40000],[30000,60000],[40000,80000],[50000,100000],[60000,120000],[80000,160000],[100000,200000]];
@@ -45,15 +48,12 @@ let language = localStorage.getItem('trip-td-language') || 'en';
 if (!translations[language]) language = 'en';
 const t = key => translations[language][key];
 function freshState() { return { stage: 0, remaining: 1200, end: null, players: [] }; }
-let state;
-try {
-  state = JSON.parse(localStorage.getItem(storageKey));
-  if (!state || !Array.isArray(state.players) || !stages[state.stage] || !Number.isFinite(state.remaining)) state = freshState();
-} catch { state = freshState(); }
+let state = freshState();
+let registrations = [];
 let pending = null;
 const pendingKey = 'trip-td-pending-sync-v1';
 let writing = false;
-let syncStatus = TripShared.configured ? 'loading' : 'localNote';
+let syncStatus = 'loading';
 function status(key) {
   syncStatus = key;
   document.querySelector('[data-i18n="localNote"]').textContent = t(key);
@@ -196,13 +196,42 @@ function renderResults() {
     label.append(input); row.append(place, name, label); results.append(row);
   });
 }
+function renderRegistrations() {
+  const list = $('registrations');
+  list.replaceChildren();
+  registrations.forEach(player => {
+    const row = document.createElement('div'); row.className = 'player';
+    const info = document.createElement('div'); info.className = 'player-name';
+    info.textContent = `${player.name} · ${player.phone}`;
+    const actions = document.createElement('div'); actions.className = 'player-actions';
+    const seat = makeButton(t('seatPlayer'), () => {
+      if (state.players.length >= 27 || state.players.some(item => item.place || item.registrationId === player.id)) return;
+      state.players.push({ registrationId: player.id, name: player.name, table: -1, seat: null, rebuys: 0, addons: 0, place: null, points: null });
+      balance(); save(); renderPlayers(); renderRegistrations();
+    });
+    seat.disabled = state.players.length >= 27 || state.players.some(item => item.place || item.registrationId === player.id);
+    actions.append(seat, makeButton(t('deletePlayer'), async () => {
+      if (!confirm(`${t('confirmDelete')} ${player.name}`)) return;
+      try { await TripShared.deletePlayer(player.id); await refreshRegistrations(); }
+      catch { $('registration-status').textContent = t('registrationError'); }
+    }, 'eliminate'));
+    row.append(info, actions); list.append(row);
+  });
+}
+async function refreshRegistrations() {
+  try {
+    registrations = await TripShared.players(true);
+    $('registration-status').textContent = '';
+    renderRegistrations();
+  } catch { $('registration-status').textContent = t('registrationError'); }
+}
 function translate() {
   document.documentElement.lang = language;
   document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = t(element.dataset.i18n); });
   status(syncStatus);
   document.querySelectorAll('[data-placeholder]').forEach(element => { element.placeholder = t(element.dataset.placeholder); });
   document.querySelectorAll('[data-lang]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lang === language)));
-  renderClock(); renderPlayers(); renderResults();
+  renderClock(); renderPlayers(); renderResults(); renderRegistrations();
 }
 document.querySelectorAll('[data-lang]').forEach(button => button.addEventListener('click', () => { language = button.dataset.lang; localStorage.setItem('trip-td-language', language); translate(); }));
 $('start').addEventListener('click', () => { if (state.end === null && state.remaining > 0) { state.end = Date.now() + state.remaining * 1000; save(); renderClock(); } });
@@ -238,8 +267,9 @@ $('logout').addEventListener('click', async () => {
   catch { alert('Unable to connect. Please try again.'); }
 });
 async function initialize() {
+  $('dashboard').inert = true;
+  if (!TripShared.configured) { status('syncError'); return; }
   if (TripShared.configured) {
-    $('dashboard').inert = true;
     translate();
     try {
       await TripShared.token();
@@ -257,15 +287,14 @@ async function initialize() {
       localStorage.setItem(storageKey, JSON.stringify(state));
       status('sharedNote');
       $('dashboard').inert = false;
+      await refreshRegistrations();
+      setInterval(refreshRegistrations, 3000);
       if (pending) flush();
     } catch {
       status('syncError');
       setTimeout(initialize, 3000);
       return;
     }
-  } else {
-    balance();
-    save();
   }
   translate();
   setInterval(() => { const stage = state.stage; const running = state.end !== null; renderClock(); if (stage !== state.stage || running !== (state.end !== null)) save(); }, 1000);

@@ -27,6 +27,7 @@ test('shared tournament reads publicly and writes with a director session', asyn
   const shared = context.shared;
   assert.equal(shared.configured, true);
   await shared.read();
+  assert.match(requests[0].url, /\/trip_tournament\?/);
   assert.equal(requests[0].options.headers.Authorization, 'Bearer ' + 'public-key');
   await assert.rejects(shared.write({ stage: 0 }), /Sign in required/);
   await shared.signIn('password');
@@ -34,8 +35,22 @@ test('shared tournament reads publicly and writes with a director session', asyn
   assert.equal(requests[2].options.method, 'PATCH');
   assert.equal(requests[2].options.headers.Authorization, 'Bearer ' + 'director-token');
   assert.equal(requests[2].options.body, '{"state":{"stage":1}}');
+  await shared.register('Alice', '123');
+  assert.match(requests[3].url, /\/trip_players$/);
+  assert.equal(requests[3].options.headers.Authorization, 'Bearer ' + 'public-key');
+  assert.equal(requests[3].options.body, '{"name":"Alice","phone":"123"}');
+  await shared.players();
+  assert.match(requests[4].url, /\/trip_public_players\?select=id,name$/);
+  await shared.players(true);
+  assert.match(requests[5].url, /\/trip_players\?select=id,name,phone$/);
+  assert.equal(requests[5].options.headers.Authorization, 'Bearer ' + 'director-token');
+  await shared.deletePlayer('a&b');
+  assert.match(requests[6].url, /id=eq\.a%26b$/);
+  assert.equal(requests[6].options.method, 'DELETE');
+  assert.equal(requests[6].options.headers.Authorization, 'Bearer ' + 'director-token');
   shared.signOut();
   await assert.rejects(shared.token(), /Sign in required/);
+  await assert.rejects(shared.deletePlayer('1'), /Sign in required/);
 });
 
 test('TV assets work under a GitHub Pages project prefix', () => {
@@ -61,8 +76,8 @@ test('TV polls the shared tournament and derives the running clock and seats', a
   const intervals = new Map();
   let now = 100000;
   let remote = { stage: 0, remaining: 1200, end: now + 5000, players: [
-    { name: '<Alice>', table: 0, seat: 1, rebuys: 1, addons: 0, place: null },
-    { name: 'Bob', table: 1, seat: 2, rebuys: 0, addons: 0, place: 2 },
+    { name: '<Alice> Smith', phone: 'secret', table: 0, seat: 1, rebuys: 1, addons: 0, place: null },
+    { name: 'Bob Jones', phone: 'secret', table: 1, seat: 2, rebuys: 0, addons: 0, place: 2, points: 15 },
   ] };
   const context = {
     location: { search: '?lang=ru' }, URLSearchParams,
@@ -85,6 +100,7 @@ test('TV polls the shared tournament and derives the running clock and seats', a
   assert.equal(elements.get('average-stack').textContent, '60,000');
   const firstTable = elements.get('tables').children[0];
   assert.equal(firstTable.children[1].children[1].textContent, '<Alice>');
+  assert.equal(elements.get('results').children[0].textContent, 'Bob · 15');
   now += 6000;
   intervals.get(1000)();
   assert.equal(elements.get('stage').textContent, 'Уровень 2');

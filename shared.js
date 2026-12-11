@@ -1,7 +1,7 @@
 /* global TRIP_SUPABASE */
 const TripShared = (() => {
   const config = window.TRIP_SUPABASE;
-  const configured = !!(config.url && config.anonKey && config.directorEmail);
+  const configured = !!(config.url && config.anonKey);
   const base = config.url.replace(/\/+$/, '');
   const sessionKey = 'trip-supabase-session';
 
@@ -11,9 +11,10 @@ const TripShared = (() => {
       headers: { apikey: config.anonKey, Authorization: 'Bearer ' + token, ...options.headers }
     });
     if (!response.ok) throw new Error(`Supabase request failed (${response.status})`);
-    return response.status === 204 ? null : response.json();
+    return response.status === 204 || options.headers?.Prefer === 'return=minimal' ? null : response.json();
   }
   async function signIn(password) {
+    if (!configured || !config.directorEmail) throw new Error('Supabase authentication is not configured');
     const session = await request('/auth/v1/token?grant_type=password', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: config.directorEmail, password })
@@ -36,17 +37,29 @@ const TripShared = (() => {
     return session.access_token;
   }
   async function read() {
-    const rows = await request('/rest/v1/tournament?id=eq.1&select=state');
+    const rows = await request('/rest/v1/trip_tournament?id=eq.1&select=state');
     return rows.length ? rows[0].state : null;
   }
   async function write(state) {
-    await request('/rest/v1/tournament?id=eq.1', {
+    await request('/rest/v1/trip_tournament?id=eq.1', {
       method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
       body: JSON.stringify({ state })
     }, await token()).then(rows => {
       if (!rows.length) throw new Error('Tournament row not found');
     });
   }
+  async function register(name, phone) {
+    await request('/rest/v1/trip_players', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ name, phone })
+    });
+  }
+  async function players(director = false) {
+    return request(director ? '/rest/v1/trip_players?select=id,name,phone' : '/rest/v1/trip_public_players?select=id,name', {}, director ? await token() : config.anonKey);
+  }
+  async function deletePlayer(id) {
+    await request('/rest/v1/trip_players?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, await token());
+  }
   function signOut() { sessionStorage.removeItem(sessionKey); }
-  return { configured, signIn, token, read, write, signOut };
+  return { configured, signIn, token, read, write, register, players, deletePlayer, signOut };
 })();
