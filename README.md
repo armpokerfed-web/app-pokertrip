@@ -26,13 +26,11 @@ three seconds. Every player starts with 20,000 chips; each rebuy and add-on adds
 
 The director signs in with the configured Supabase Auth account and its password
 (the same password is also checked by the existing browser-local lock). Rebuy,
-add-on and elimination actions are saved immediately. Eliminations assign places
-and add points to the cumulative rating; the last remaining player receives first
-place. Finish is available once exactly one player remains. Confirming it shows
-the top five on TV; New Tournament clears the current results and restores the
-clock and level, but retains registered players and their cumulative ratings.
-Registration closes after the first elimination (or finish) and reopens for the
-next tournament, so late registrations cannot duplicate places.
+add-on and elimination actions are saved immediately. Eliminations assign places;
+finish assigns the remaining places in registration-list order and saves points
+for the top five. Confirming finish shows those places on TV. New Tournament
+restores the clock, level and player participation, retaining player points.
+Do not register players after eliminations begin, as this can duplicate places.
 
 **The local password is not server-side authentication.** Anyone with access
 to the public Supabase key and update permissions can bypass it. The tournament
@@ -47,19 +45,18 @@ Set `url` and the publishable/anon `anonKey` in `supabase-config.js`; never use
 a secret or service-role key. Ensure `trip_tournament` row `id = 1` exists and
 that the public role can select it. TD updates require the public role to have
 UPDATE permissions and an applicable row-level security policy for that row.
-Run the SQL in [tournament-setup.sql](tournament-setup.sql) in the Supabase SQL
-editor after replacing `DIRECTOR_EMAIL` with the dedicated director account's
-email. Set that same email as `directorEmail` in `supabase-config.js`. Create
-the account in Supabase Auth first. The SQL adds player result columns, a
-finished flag, a public phone-free snapshot, and director-only atomic actions.
-Re-run it when upgrading an existing deployment. It revokes direct player
-updates and restricts tournament updates to the existing timer columns. Review
-and remove any pre-existing column-level UPDATE grants or alternate
-policies/functions that would permit changing results. Existing
-`trip_players` permissions must separately allow public registration and name
-reads without exposing phone numbers. Test all permissions before deployment.
-The SQL assumes `trip_players` has `id`, `name`, `phone`, and `created_at`.
-Do not delete player rows if their cumulative ratings need to be retained.
+Set the dedicated director account's email as `directorEmail` in
+`supabase-config.js` and create the account in Supabase Auth. The shared player
+query reads `id`, `name`, `rebuy_count`, `addon_count`, `is_eliminated`, `place`
+and `points`, ordered by `created_at`, without requesting phone numbers. The
+director needs UPDATE permissions and row-level security policies for those
+result columns; review existing grants and policies without exposing phone
+numbers. If no director email is configured, player updates use the public role
+and require its permissions instead. Test all permissions before deployment.
+The tournament `status` column must allow `running`, `paused`, and `finished`;
+`finished` marks the final results. The old `tournament-setup.sql` describes
+the superseded RPC-based implementation and should not be run for this version.
+Use one director device at a time: direct player updates are not atomic.
 The tournament row must also have a boolean `is_break` column (default `false`)
 for the break transition; add it in Supabase before using the timer if needed.
 For example, run `ALTER TABLE public.trip_tournament ADD COLUMN IF NOT EXISTS

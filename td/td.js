@@ -16,6 +16,7 @@ let lastTick = 0;
 let revision = 0;
 let tournamentPlayers = null;
 let playerError = '';
+let playerActionError = false;
 let playerLoading = false;
 let playerRevision = 0;
 const t = key => translations[language][key];
@@ -29,6 +30,9 @@ function render() {
   const seconds = renderClock();
   for (const id of ['start', 'pause', 'plus', 'minus']) $(id).disabled = writing || seconds === null;
   for (const id of ['previous', 'next']) $(id).disabled = writing || !row || !Number.isFinite(row.level);
+  if (row?.status === 'finished') {
+    for (const id of ['start', 'pause', 'plus', 'minus', 'previous', 'next']) $(id).disabled = true;
+  }
   $('start').disabled ||= row?.status === 'running';
   $('pause').disabled ||= row?.status !== 'running';
   renderPlayers();
@@ -36,13 +40,13 @@ function render() {
 function renderPlayers() {
   const list = $('players-list');
   list.replaceChildren();
-  $('players-status').textContent = playerError ? t(playerError) : '';
-  $('finish').hidden = !!row?.tournament_finished;
-  $('new-tournament').hidden = !row?.tournament_finished;
+  $('players-status').textContent = playerError ? (t(playerError) || playerError) : '';
+  $('finish').hidden = row?.status === 'finished';
+  $('new-tournament').hidden = row?.status !== 'finished';
   $('finish').disabled = writing || playerLoading || !tournamentPlayers;
   $('new-tournament').disabled = writing || playerLoading;
   if (!tournamentPlayers) return;
-  const remaining = tournamentPlayers.filter(player => !player.eliminated).length;
+  const remaining = tournamentPlayers.filter(player => !player.is_eliminated).length;
   tournamentPlayers.forEach(player => {
     const item = document.createElement('div');
     item.className = 'player';
@@ -52,7 +56,8 @@ function renderPlayers() {
     item.append(name);
     const meta = document.createElement('div');
     meta.className = 'player-meta';
-    meta.textContent = player.eliminated ? `${t('eliminated')} · #${player.place} · ${player.points}` : player.place === 1 ? t('winner') : `Rebuy: ${player.rebuys} · Add-on: ${player.addons}`;
+    const chips = 20000 * (1 + (Number(player.rebuy_count) || 0) + (Number(player.addon_count) || 0));
+    meta.textContent = `${chips.toLocaleString(language)} · ` + (player.is_eliminated ? `${t('eliminated')} · #${player.place}` : `Rebuy: ${player.rebuy_count || 0} · Add-on: ${player.addon_count || 0}`);
     item.append(meta);
     const actions = document.createElement('div');
     actions.className = 'player-actions';
@@ -60,7 +65,7 @@ function renderPlayers() {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent = t(label);
-      button.disabled = writing || playerLoading || !!row?.tournament_finished || player.eliminated || player.place === 1 || (action === 'eliminate' && remaining <= 1);
+      button.disabled = writing || playerLoading || row?.status === 'finished' || player.is_eliminated || (action === 'eliminate' && remaining <= 1);
       button.addEventListener('click', () => playerAction(action, player.id));
       actions.append(button);
     }
@@ -74,35 +79,53 @@ async function loadPlayers() {
     const players = await TripShared.tournamentPlayers();
     if (currentRevision !== playerRevision) return;
     tournamentPlayers = players;
-    playerError = '';
-  } catch {
+    if (!playerActionError) playerError = '';
+  } catch (error) {
     if (currentRevision !== playerRevision) return;
-    playerError = 'playerError';
+    playerError = error.message || 'playerError';
+    playerActionError = false;
   }
   renderPlayers();
 }
 async function playerAction(action, id = null) {
   if (writing || playerLoading || !row) return;
-  if (action === 'finish' && tournamentPlayers?.filter(player => !player.eliminated).length !== 1) {
-    playerError = 'finishFirst';
-    renderPlayers();
-    return;
-  }
   writing = true;
   playerLoading = true;
   revision++;
   playerRevision++;
   render();
   try {
-    await TripShared.tournamentAction(action, id);
+    if (action === 'new') {
+      await TripShared.updatePlayers({ rebuy_count: 0, addon_count: 0, is_eliminated: false, place: null });
+      await TripShared.write({ timer_seconds: 1200, level: 1, status: 'paused', is_break: false });
+    } else if (action === 'finish') {
+      const active = tournamentPlayers.filter(player => !player.is_eliminated);
+      const awards = [100, 70, 50, 40, 30];
+      for (const player of tournamentPlayers) {
+        const place = player.is_eliminated ? player.place : active.indexOf(player) + 1;
+        await TripShared.updatePlayers({ place, points: awards[place - 1] || 0 }, player.id);
+      }
+      await TripShared.write({ status: 'finished' });
+    } else {
+      const player = tournamentPlayers.find(player => player.id === id);
+      if (!player || player.is_eliminated) throw new Error('Player is not playing');
+      const remaining = tournamentPlayers.filter(player => !player.is_eliminated).length;
+      if (action === 'eliminate' && remaining <= 1) throw new Error('The last player is the winner');
+      const values = action === 'eliminate' ? { is_eliminated: true, place: remaining } :
+        action === 'rebuy' ? { rebuy_count: (Number(player.rebuy_count) || 0) + 1 } :
+          { addon_count: (Number(player.addon_count) || 0) + 1 };
+      await TripShared.updatePlayers(values, id);
+    }
     const [latest, players] = await Promise.all([TripShared.read(), TripShared.tournamentPlayers()]);
     if (!latest || row.status !== latest.status || row.timer_seconds !== latest.timer_seconds) lastTick = Date.now();
     row = latest;
     tournamentPlayers = players;
     playerError = '';
+    playerActionError = false;
     $('finish-confirm').hidden = true;
-  } catch {
-    playerError = 'playerError';
+  } catch (error) {
+    playerError = error.message || 'playerError';
+    playerActionError = true;
   } finally {
     writing = false;
     playerLoading = false;
