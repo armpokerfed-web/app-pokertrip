@@ -53,6 +53,27 @@ test('shared tournament reads publicly and writes with a director session', asyn
   await assert.rejects(shared.deletePlayer('1'), /Sign in required/);
 });
 
+test('shared configuration detects placeholders and preserves Supabase error messages', async () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'shared.js'), 'utf8') + '\nglobalThis.shared = TripShared;';
+  const context = {
+    window: { TRIP_SUPABASE: { url: 'YOUR_SUPABASE_URL', anonKey: 'YOUR_SUPABASE_PUBLISHABLE_KEY' } },
+    fetch: async () => ({ ok: false, status: 403, text: async () => '{"message":"new row violates row-level security policy"}' }),
+  };
+  vm.createContext(context);
+  vm.runInContext(source, context);
+  assert.equal(context.shared.configured, false);
+
+  const configured = {
+    ...context, window: { TRIP_SUPABASE: { url: 'https://example.supabase.co', anonKey: 'public-key' } },
+  };
+  vm.createContext(configured);
+  vm.runInContext(source, configured);
+  assert.equal(configured.shared.configured, true);
+  await assert.rejects(configured.shared.register('Alice', '123'), /new row violates row-level security policy/);
+  configured.fetch = async () => ({ ok: false, status: 502, text: async () => '' });
+  await assert.rejects(configured.shared.register('Alice', '123'), /Supabase request failed \(502\)/);
+});
+
 test('TV assets work under a GitHub Pages project prefix', () => {
   const html = fs.readFileSync(path.join(__dirname, '..', 'tv', 'index.html'), 'utf8');
   for (const asset of ['tv.css', 'tv.js', '../shared.js', '../supabase-config.js']) {

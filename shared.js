@@ -1,8 +1,9 @@
 /* global TRIP_SUPABASE */
 const TripShared = (() => {
-  const config = window.TRIP_SUPABASE;
-  const configured = !!(config.url && config.anonKey);
-  const base = config.url.replace(/\/+$/, '');
+  const config = window.TRIP_SUPABASE || {};
+  const configured = !!(config.url && config.anonKey &&
+    config.url !== 'YOUR_SUPABASE_URL' && config.anonKey !== 'YOUR_SUPABASE_PUBLISHABLE_KEY');
+  const base = (config.url || '').replace(/\/+$/, '');
   const sessionKey = 'trip-supabase-session';
 
   async function request(path, options = {}, token = config.anonKey) {
@@ -10,7 +11,15 @@ const TripShared = (() => {
       ...options,
       headers: { apikey: config.anonKey, Authorization: 'Bearer ' + token, ...options.headers }
     });
-    if (!response.ok) throw new Error(`Supabase request failed (${response.status})`);
+    if (!response.ok) {
+      const body = await response.text();
+      let message = body;
+      try {
+        const error = JSON.parse(body);
+        message = error.message || error.error_description || error.error || body;
+      } catch {}
+      throw new Error(message || `Supabase request failed (${response.status})`);
+    }
     return response.status === 204 || options.headers?.Prefer === 'return=minimal' ? null : response.json();
   }
   async function signIn(password) {

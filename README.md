@@ -35,6 +35,9 @@ the tournament organizer before play.
 
 ## Supabase setup
 
+For the configuration file and where to find the public credentials, see
+[SUPABASE-SETUP.md](SUPABASE-SETUP.md).
+
 1. Create a Supabase project. In Authentication, disable public sign-ups and
    create a director user with an email and strong password. Copy its user UUID
    from the Authentication users page.
