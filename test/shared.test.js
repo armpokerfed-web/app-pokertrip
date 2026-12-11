@@ -120,7 +120,7 @@ test('TV polls and renders tournament facts without exposing debug columns', asy
   }
   const elements = new Map();
   const intervals = new Map();
-  let remote = { id: 1, timer_seconds: 1200, level: 1, extra: '<value>', players_left: 0 };
+  let remote = { id: 1, timer_seconds: 903, level: 1, status: 'running', extra: '<value>', players_left: 0 };
   const players = Array.from({ length: 10 }, (_, i) => ({ name: `Player ${i}`, is_eliminated: i >= 8, rebuy_count: 0, addon_count: 0 }));
   const context = {
     location: { search: '?lang=ru' }, URLSearchParams,
@@ -137,26 +137,38 @@ test('TV polls and renders tournament facts without exposing debug columns', asy
   vm.createContext(context);
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'tv', 'tv.js'), 'utf8'), context);
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(elements.get('clock').textContent, '20:00');
+  assert.equal(elements.get('clock').textContent, '15:03');
   assert.equal(elements.get('stage').textContent, 'Уровень 1');
   assert.equal(elements.get('blinds').textContent, '100 / 200');
   assert.equal(elements.get('players-left').textContent, '8 / 10');
   assert.equal(elements.get('total-chips').textContent.replace(/\s/g, ''), '200000');
   assert.equal(elements.get('avg-stack').textContent.replace(/\s/g, ''), '25000');
   assert.equal(elements.has('columns'), false);
+  remote = { ...remote, timer_seconds: 902 };
+  await intervals.get(1000)();
+  assert.equal(elements.get('clock').textContent, '15:02');
+  remote = { ...remote, timer_seconds: 901, level: 2 };
+  players[2].is_eliminated = true;
   players[0].rebuy_count = 1;
   players[1].addon_count = 1;
+  await intervals.get(1000)();
+  assert.equal(elements.get('clock').textContent, '15:01');
+  assert.equal(elements.get('stage').textContent, 'Уровень 2');
+  assert.equal(elements.get('blinds').textContent, '200 / 400');
+  assert.equal(elements.get('players-left').textContent, '7 / 10');
+  assert.equal(elements.get('total-chips').textContent.replace(/\s/g, ''), '240000');
+  assert.equal(elements.get('avg-stack').textContent.replace(/\s/g, ''), '34286');
   players[0].place = 1;
   players[0].points = 100;
   players[1].place = 2;
   players[1].points = 70;
   remote = { id: 1, timer_seconds: 700, level: 2, status: 'finished' };
-  await intervals.get(3000)();
+  await intervals.get(1000)();
   assert.equal(elements.get('clock').textContent, '11:40');
   assert.equal(elements.get('stage').textContent, 'Уровень 2');
   assert.equal(elements.get('blinds').textContent, '200 / 400');
   assert.equal(elements.get('total-chips').textContent.replace(/\s/g, ''), '240000');
-  assert.equal(elements.get('avg-stack').textContent.replace(/\s/g, ''), '30000');
+  assert.equal(elements.get('avg-stack').textContent.replace(/\s/g, ''), '34286');
   assert.equal(elements.get('final').hidden, false);
   assert.match(elements.get('final-places').children[0].textContent, /1\. Player 0 — 100/);
   assert.match(elements.get('final-places').children[1].textContent, /2\. Player 1 — 70/);
@@ -191,7 +203,7 @@ test('TV reports initial failures and retries without demo players', async () =>
   assert.equal(elements.get('connection').textContent, 'Connection unavailable');
   assert.equal(elements.has('tables'), false);
   fails = false;
-  await intervals.get(3000)();
+  await intervals.get(1000)();
   assert.equal(elements.get('connection').textContent, '');
   assert.equal(elements.get('clock').textContent, '20:00');
 });
@@ -224,7 +236,7 @@ test('TV renders timer and players independently when either request fails or st
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(elements.get('clock').textContent, '15:00');
   timerFails = true;
-  await intervals.get(3000)();
+  await intervals.get(1000)();
   assert.equal(elements.get('connection').textContent, 'Connection unavailable');
 
   // A fresh page demonstrates the other independent failure direction.
