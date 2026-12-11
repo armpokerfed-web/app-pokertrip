@@ -15,4 +15,5 @@ main{max-width:1800px;margin:auto;padding:20px 4% 30px}
 .tables{margin-top:18px}.table{overflow:hidden}.table h2{margin:0;padding:13px 18px;background:#174332;color:var(--gold);font:700 clamp(18px,1.6vw,27px) Georgia,serif}.table h2 span{float:right;font:16px Arial,sans-serif;color:#d7dfd1}
 .seat{display:flex;align-items:center;gap:12px;padding:8px 18px;border-top:1px solid #28483a;min-height:39px;font-size:clamp(14px,1.2vw,21px)}.seat-number{color:var(--gold);font-weight:bold;width:1.5em}.seat-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.empty{color:#829889}
 #connection{text-align:center;color:#ddc27f;font-size:14px}
+[hidden]{display:none!important}
 @media(max-width:700px){header{grid-template-columns:1fr auto;gap:10px}h1{grid-column:1/-1;grid-row:2}.tables{grid-template-columns:1fr}.stats{gap:6px}.stats>div{padding:10px 4px}.stats span{font-size:10px}}

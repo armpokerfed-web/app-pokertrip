@@ -30,7 +30,7 @@ test('registration uses shared data, hides phones, and retains input on failure'
     TripShared: {
       configured: true,
       players: async () => [{ id: '1', name: 'Alice', phone: 'private' }],
-      read: async () => ({ players: [{ name: 'Alice', points: 15 }] }),
+      tournamentPlayers: async () => [{ name: 'Alice', rating: 15 }],
       register: async (...args) => { calls.push(args); if (fails) throw new Error('offline'); },
     },
     alert: message => calls.push(message),
@@ -117,7 +117,7 @@ test('registration shows a new player even when tournament loading fails', async
     TripShared: {
       configured: true,
       players: async () => players.slice(),
-      read: async () => { throw new Error('tournament unavailable'); },
+      tournamentPlayers: async () => { throw new Error('tournament unavailable'); },
       register: async (name, phone) => { players.push({ name, phone }); },
     },
     setInterval() {},
@@ -169,7 +169,7 @@ test('registration reloads names after insert and ignores stale polling response
         }
         return Promise.resolve(snapshot);
       },
-      read: async () => ({ players: [] }),
+      tournamentPlayers: async () => [],
       register: async name => { players.unshift({ name }); },
     },
     setInterval: callback => { poll = callback; },

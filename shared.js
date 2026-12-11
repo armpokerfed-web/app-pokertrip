@@ -75,9 +75,20 @@ const TripShared = (() => {
   async function players(director = false) {
     return request(director ? '/rest/v1/trip_players?select=id,name,phone' : '/rest/v1/trip_players?select=name&order=created_at.desc', {}, director ? await token() : config.anonKey);
   }
+  async function tournamentPlayers() {
+    return request('/rest/v1/rpc/trip_player_snapshot', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+    });
+  }
+  async function tournamentAction(action, playerId = null) {
+    return request('/rest/v1/rpc/trip_tournament_action', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, player_id: playerId })
+    }, await token());
+  }
   async function deletePlayer(id) {
     await request('/rest/v1/trip_players?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, await token());
   }
   function signOut() { sessionStorage.removeItem(sessionKey); }
-  return { configured, signIn, token, read, write, register, players, deletePlayer, signOut };
+  return { configured, signIn, token, read, write, register, players, tournamentPlayers, tournamentAction, deletePlayer, signOut };
 })();

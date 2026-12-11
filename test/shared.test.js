@@ -48,6 +48,13 @@ test('shared tournament reads and writes row columns publicly while player admin
   assert.match(requests[6].url, /id=eq\.a%26b$/);
   assert.equal(requests[6].options.method, 'DELETE');
   assert.equal(requests[6].options.headers.Authorization, 'Bearer ' + 'director-token');
+  await shared.tournamentPlayers();
+  assert.match(requests[7].url, /\/rpc\/trip_player_snapshot$/);
+  assert.equal(requests[7].options.headers.Authorization, 'Bearer ' + 'public-key');
+  await shared.tournamentAction('eliminate', 'a&b');
+  assert.match(requests[8].url, /\/rpc\/trip_tournament_action$/);
+  assert.equal(requests[8].options.headers.Authorization, 'Bearer ' + 'director-token');
+  assert.equal(requests[8].options.body, '{"action":"eliminate","player_id":"a&b"}');
   shared.signOut();
   await assert.rejects(shared.token(), /Sign in required/);
   await assert.rejects(shared.deletePlayer('1'), /Sign in required/);
@@ -82,6 +89,7 @@ test('TV assets work under a GitHub Pages project prefix', () => {
     assert.ok(url.pathname.startsWith('/project/'));
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'tv', asset)));
   }
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'tv', 'tv.css'), 'utf8'), /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
 });
 
 test('all pages load the same configuration before the shared client', () => {
@@ -109,7 +117,8 @@ test('TV polls and renders tournament facts without exposing debug columns', asy
   }
   const elements = new Map();
   const intervals = new Map();
-  let remote = { id: 1, timer_seconds: 1200, level: 1, extra: '<value>', players_left: 8, total_chips: 200000, avg_stack: 25000 };
+  let remote = { id: 1, timer_seconds: 1200, level: 1, extra: '<value>', players_left: 0 };
+  const players = Array.from({ length: 10 }, (_, i) => ({ name: `Player ${i}`, eliminated: i >= 8, rebuys: 0, addons: 0 }));
   const context = {
     location: { search: '?lang=ru' }, URLSearchParams,
     document: {
@@ -119,7 +128,7 @@ test('TV polls and renders tournament facts without exposing debug columns', asy
       getElementById: id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
       createElement: element,
     },
-    TripShared: { configured: true, read: async () => remote },
+    TripShared: { configured: true, read: async () => remote, tournamentPlayers: async () => players },
     setInterval: (callback, ms) => intervals.set(ms, callback),
   };
   vm.createContext(context);
@@ -128,15 +137,26 @@ test('TV polls and renders tournament facts without exposing debug columns', asy
   assert.equal(elements.get('clock').textContent, '20:00');
   assert.equal(elements.get('stage').textContent, 'Уровень 1');
   assert.equal(elements.get('blinds').textContent, '100 / 200');
-  assert.equal(elements.get('players-left').textContent, '8');
+  assert.equal(elements.get('players-left').textContent, '8 / 10');
   assert.equal(elements.get('total-chips').textContent.replace(/\s/g, ''), '200000');
   assert.equal(elements.get('avg-stack').textContent.replace(/\s/g, ''), '25000');
   assert.equal(elements.has('columns'), false);
-  remote = { id: 1, timer_seconds: 700, level: 2 };
+  players[0].rebuys = 1;
+  players[1].addons = 1;
+  players[0].place = 1;
+  players[0].points = 100;
+  players[1].place = 2;
+  players[1].points = 70;
+  remote = { id: 1, timer_seconds: 700, level: 2, tournament_finished: true };
   await intervals.get(3000)();
   assert.equal(elements.get('clock').textContent, '11:40');
   assert.equal(elements.get('stage').textContent, 'Уровень 2');
   assert.equal(elements.get('blinds').textContent, '200 / 400');
+  assert.equal(elements.get('total-chips').textContent.replace(/\s/g, ''), '240000');
+  assert.equal(elements.get('avg-stack').textContent.replace(/\s/g, ''), '30000');
+  assert.equal(elements.get('final').hidden, false);
+  assert.match(elements.get('final-places').children[0].textContent, /1\. Player 0 — 100/);
+  assert.match(elements.get('final-places').children[1].textContent, /2\. Player 1 — 70/);
 });
 
 test('TV reports initial failures and retries without demo players', async () => {
@@ -158,7 +178,7 @@ test('TV reports initial failures and retries without demo players', async () =>
     TripShared: { configured: true, read: async () => {
       if (fails) throw new Error('offline');
       return { id: 1, timer_seconds: 1200, level: 1 };
-    } },
+    }, tournamentPlayers: async () => [] },
     setInterval: (callback, ms) => intervals.set(ms, callback),
   };
   vm.createContext(context);
