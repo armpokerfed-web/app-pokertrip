@@ -9,14 +9,14 @@ const translations = {
     registrationIntro: 'Ready to play? Add your name to the list.', addPlayer: 'Register a player', addPlayerDetail: 'Enter your details below to join the list.',
     name: 'Name', namePlaceholder: 'Your name', phone: 'Phone number', phonePlaceholder: 'Your phone number', register: 'Register →',
     players: 'Registered players', playersDetail: 'Players on the list', previous: '← Previous', next: 'Next →',
-    storageNote: 'Registration and results are saved only in this browser on this device. They are not shared with the club or other players.',
+    storageNote: 'Registration is shared with the club. Phone numbers are visible only to the tournament director.',
     ratingEyebrow: 'PLAY · LEARN · GROW', ratingTitle: 'Player rating', ratingIntro: 'Tournament points add up here. Every game is a chance to improve.',
     leaderboard: 'Leaderboard', leaderboardDetail: 'Sorted by total tournament points', rank: 'Rank', player: 'Player', points: 'Points',
-    noResults: 'No results yet. Add tournament points to start the rating.', addResult: 'Add tournament points',
+    noResults: 'No results yet.', addResult: 'Add tournament points',
     addResultDetail: "Record a player's points from a tournament.", tournament: 'Tournament', tournamentPlaceholder: 'Tournament name', saveResult: 'Save points →',
     footer: 'Intellectual sport poker club · Yerevan, Vardanants 15/2 · 18+', backToTop: 'Back to top ↑',
     noPlayers: 'No players registered yet.', selectPlayer: 'Select a player', delete: 'Delete', page: 'Page {page} of {total}',
-    storageError: 'Unable to save data in this browser. Check your browser storage settings.', requiredFields: 'Please enter a name and phone number.',
+    storageError: 'Unable to connect to the shared data. Please try again.', requiredFields: 'Please enter a name and phone number.',
     resultError: 'Please enter a tournament, select a player, and enter valid points.'
   },
   ru: {
@@ -29,14 +29,14 @@ const translations = {
     registrationIntro: 'Готовы играть? Добавьте своё имя в список.', addPlayer: 'Регистрация игрока', addPlayerDetail: 'Введите данные, чтобы попасть в список.',
     name: 'Имя', namePlaceholder: 'Ваше имя', phone: 'Номер телефона', phonePlaceholder: 'Ваш номер телефона', register: 'Зарегистрироваться →',
     players: 'Зарегистрированные игроки', playersDetail: 'Игроки в списке', previous: '← Назад', next: 'Далее →',
-    storageNote: 'Регистрация и результаты сохраняются только в этом браузере на этом устройстве. Они не передаются клубу или другим игрокам.',
+    storageNote: 'Регистрация доступна клубу. Номера телефонов видит только турнирный директор.',
     ratingEyebrow: 'ИГРАЙ · УЧИСЬ · РАСТИ', ratingTitle: 'Рейтинг игроков', ratingIntro: 'Турнирные очки суммируются здесь. Каждая игра — возможность стать лучше.',
     leaderboard: 'Таблица лидеров', leaderboardDetail: 'По сумме турнирных очков', rank: 'Место', player: 'Игрок', points: 'Очки',
-    noResults: 'Результатов пока нет. Добавьте турнирные очки, чтобы начать рейтинг.', addResult: 'Добавить турнирные очки',
+    noResults: 'Результатов пока нет.', addResult: 'Добавить турнирные очки',
     addResultDetail: 'Запишите очки игрока за турнир.', tournament: 'Турнир', tournamentPlaceholder: 'Название турнира', saveResult: 'Сохранить очки →',
     footer: 'Клуб интеллектуального спортивного покера · Ереван, Вардананц 15/2 · 18+', backToTop: 'Наверх ↑',
     noPlayers: 'Пока нет зарегистрированных игроков.', selectPlayer: 'Выберите игрока', delete: 'Удалить', page: 'Страница {page} из {total}',
-    storageError: 'Не удалось сохранить данные в браузере. Проверьте настройки хранения.', requiredFields: 'Введите имя и номер телефона.',
+    storageError: 'Не удалось подключиться к общим данным. Попробуйте снова.', requiredFields: 'Введите имя и номер телефона.',
     resultError: 'Введите название турнира, выберите игрока и укажите корректное количество очков.'
   },
   hy: {
@@ -49,19 +49,18 @@ const translations = {
     registrationIntro: 'Պատրա՞ստ եք խաղալ։ Ավելացրե՛ք ձեր անունը ցուցակում։', addPlayer: 'Գրանցել խաղացողի', addPlayerDetail: 'Մուտքագրե՛ք ձեր տվյալները՝ ցուցակին միանալու համար։',
     name: 'Անուն', namePlaceholder: 'Ձեր անունը', phone: 'Հեռախոսահամար', phonePlaceholder: 'Ձեր հեռախոսահամարը', register: 'Գրանցվել →',
     players: 'Գրանցված խաղացողներ', playersDetail: 'Խաղացողները ցուցակում', previous: '← Նախորդ', next: 'Հաջորդ →',
-    storageNote: 'Գրանցումն ու արդյունքները պահվում են միայն այս սարքի այս դիտարկչում։ Դրանք չեն փոխանցվում ակումբին կամ մյուս խաղացողներին։',
+    storageNote: 'Գրանցումը հասանելի է ակումբին։ Հեռախոսահամարները տեսանելի են միայն մրցաշարի տնօրենին։',
     ratingEyebrow: 'ԽԱՂԱ · ՍՈՎՈՐԻՐ · ԱՃԻՐ', ratingTitle: 'Խաղացողների վարկանիշ', ratingIntro: 'Մրցաշարային միավորները գումարվում են այստեղ։ Յուրաքանչյուր խաղ կատարելագործվելու հնարավորություն է։',
     leaderboard: 'Առաջատարների աղյուսակ', leaderboardDetail: 'Ըստ մրցաշարային միավորների', rank: 'Տեղ', player: 'Խաղացող', points: 'Միավորներ',
-    noResults: 'Արդյունքներ դեռ չկան։ Ավելացրե՛ք մրցաշարային միավորներ՝ վարկանիշը սկսելու համար։', addResult: 'Ավելացնել մրցաշարային միավորներ',
+    noResults: 'Արդյունքներ դեռ չկան։', addResult: 'Ավելացնել մրցաշարային միավորներ',
     addResultDetail: 'Գրանցե՛ք խաղացողի մրցաշարային միավորները։', tournament: 'Մրցաշար', tournamentPlaceholder: 'Մրցաշարի անվանումը', saveResult: 'Պահպանել միավորները →',
     footer: 'Ինտելեկտուալ մարզական պոկերի ակումբ · Երևան, Վարդանանց 15/2 · 18+', backToTop: 'Դեպի վեր ↑',
     noPlayers: 'Դեռ գրանցված խաղացողներ չկան։', selectPlayer: 'Ընտրե՛ք խաղացողի', delete: 'Ջնջել', page: 'Էջ {page} / {total}',
-    storageError: 'Չհաջողվեց պահպանել տվյալները դիտարկչում։ Ստուգե՛ք պահպանման կարգավորումները։', requiredFields: 'Մուտքագրե՛ք անունը և հեռախոսահամարը։',
+    storageError: 'Չհաջողվեց միանալ ընդհանուր տվյալներին։ Կրկին փորձե՛ք։', requiredFields: 'Մուտքագրե՛ք անունը և հեռախոսահամարը։',
     resultError: 'Մուտքագրե՛ք մրցաշարը, ընտրե՛ք խաղացողին և նշե՛ք ճիշտ միավորներ։'
   }
 };
 
-const storageKey = 'pokertrip-data-v1';
 let data = { players: [], results: [] };
 let language = 'en';
 let page = 1;
@@ -69,23 +68,9 @@ const $ = id => document.getElementById(id);
 const t = key => translations[language][key];
 
 try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (saved && Array.isArray(saved.players) && Array.isArray(saved.results)) data = saved;
   const savedLanguage = localStorage.getItem('pokertrip-language');
   if (translations[savedLanguage]) language = savedLanguage;
 } catch {
-  // The forms report storage errors if the browser cannot save data.
-}
-
-function save(nextData) {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(nextData));
-    data = nextData;
-    return true;
-  } catch {
-    alert(t('storageError'));
-    return false;
-  }
 }
 
 function render() {
@@ -128,34 +113,19 @@ function renderPlayers() {
     info.className = 'player-info';
     const name = document.createElement('strong');
     name.textContent = player.name;
-    const phone = document.createElement('small');
-    phone.textContent = player.phone;
-    info.append(name, phone);
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'delete';
-    remove.textContent = t('delete');
-    remove.setAttribute('aria-label', `${t('delete')}: ${player.name}`);
-    remove.addEventListener('click', () => {
-      if (save({ ...data, players: data.players.filter(item => item.id !== player.id) })) render();
-    });
-    row.append(number, info, remove);
+    info.append(name);
+    row.append(number, info);
     list.append(row);
   });
 
-  const select = $('result-player');
-  const selected = select.value;
-  select.replaceChildren(new Option(t('selectPlayer'), ''));
-  data.players.forEach(player => select.add(new Option(player.name, player.id)));
-  select.value = data.players.some(player => player.id === selected) ? selected : '';
 }
 
 function renderRating() {
   const totals = new Map();
   data.results.forEach(result => {
-    const current = totals.get(result.playerId) || { name: result.playerName, points: 0 };
-    current.points += result.points;
-    totals.set(result.playerId, current);
+    const current = totals.get(result.name) || { name: result.name, points: 0 };
+    current.points += Number(result.points) || 0;
+    totals.set(result.name, current);
   });
   const ranking = [...totals.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name));
   const list = $('rating-list');
@@ -178,32 +148,36 @@ document.querySelectorAll('[data-lang]').forEach(button => button.addEventListen
   render();
 }));
 
-$('player-form').addEventListener('submit', event => {
+$('player-form').addEventListener('submit', async event => {
   event.preventDefault();
   const name = $('player-name').value.trim();
   const phone = $('player-phone').value.trim();
   if (!name || !phone) return alert(t('requiredFields'));
-  const player = { id: crypto.randomUUID(), name, phone };
-  if (save({ ...data, players: [...data.players, player] })) {
+  const button = event.target.querySelector('button');
+  button.disabled = true;
+  try {
+    if (!TripShared.configured) throw new Error('Not configured');
+    await TripShared.register(name, phone);
     event.target.reset();
-    page = Math.ceil(data.players.length / 10);
-    render();
-  }
-});
-
-$('result-form').addEventListener('submit', event => {
-  event.preventDefault();
-  const tournament = $('tournament').value.trim();
-  const player = data.players.find(item => item.id === $('result-player').value);
-  const points = Number($('result-points').value);
-  if (!tournament || !player || !Number.isInteger(points) || points < 1 || points > 1000000) return alert(t('resultError'));
-  const result = { tournament, playerId: player.id, playerName: player.name, points };
-  if (save({ ...data, results: [...data.results, result] })) {
-    event.target.reset();
-    render();
-  }
+    await refresh();
+  } catch { alert(t('storageError')); }
+  finally { button.disabled = false; }
 });
 
 $('previous').addEventListener('click', () => { page--; renderPlayers(); });
 $('next').addEventListener('click', () => { page++; renderPlayers(); });
 render();
+async function refresh() {
+  try {
+    if (!TripShared.configured) throw new Error('Not configured');
+    const [players, tournament] = await Promise.all([TripShared.players(), TripShared.read()]);
+    if (!Array.isArray(players) || !tournament || !Array.isArray(tournament.players)) throw new Error('Invalid data');
+    data = { players, results: tournament.players.filter(player => player.points != null) };
+    $('connection').textContent = '';
+    render();
+  } catch {
+    $('connection').textContent = t('storageError');
+  }
+}
+refresh();
+setInterval(refresh, 3000);

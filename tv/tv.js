@@ -1,7 +1,7 @@
 const words = {
-  en: { level: 'Level', break: 'Break', blinds: 'Blinds', playersLeft: 'Players left', averageStack: 'Average stack', nextLevel: 'Next level', table: 'Table', empty: 'Empty seat', finished: 'Complete', demo: 'Demo tournament', unavailable: 'Connection lost — showing last update', loading: 'Connecting to tournament…' },
-  ru: { level: 'Уровень', break: 'Перерыв', blinds: 'Блайнды', playersLeft: 'Осталось игроков', averageStack: 'Средний стек', nextLevel: 'Следующий уровень', table: 'Стол', empty: 'Свободно', finished: 'Завершено', demo: 'Демо-турнир', unavailable: 'Нет связи — показаны последние данные', loading: 'Подключение к турниру…' },
-  hy: { level: 'Մակարդակ', break: 'Ընդմիջում', blinds: 'Բլայնդներ', playersLeft: 'Մնացած խաղացողներ', averageStack: 'Միջին ստեկ', nextLevel: 'Հաջորդ մակարդակ', table: 'Սեղան', empty: 'Ազատ տեղ', finished: 'Ավարտված է', demo: 'Դեմո մրցաշար', unavailable: 'Կապը խափանվել է․ ցուցադրվում են վերջին տվյալները', loading: 'Միանում է մրցաշարին…' }
+  en: { level: 'Level', break: 'Break', blinds: 'Blinds', playersLeft: 'Players left', averageStack: 'Average stack', nextLevel: 'Next level', table: 'Table', empty: 'Empty seat', finished: 'Complete', points: 'Points', unavailable: 'Connection unavailable', loading: 'Connecting to tournament…' },
+  ru: { level: 'Уровень', break: 'Перерыв', blinds: 'Блайнды', playersLeft: 'Осталось игроков', averageStack: 'Средний стек', nextLevel: 'Следующий уровень', table: 'Стол', empty: 'Свободно', finished: 'Завершено', points: 'Очки', unavailable: 'Нет соединения', loading: 'Подключение к турниру…' },
+  hy: { level: 'Մակարդակ', break: 'Ընդմիջում', blinds: 'Բլայնդներ', playersLeft: 'Մնացած խաղացողներ', averageStack: 'Միջին ստեկ', nextLevel: 'Հաջորդ մակարդակ', table: 'Սեղան', empty: 'Ազատ տեղ', finished: 'Ավարտված է', points: 'Միավորներ', unavailable: 'Կապը հասանելի չէ', loading: 'Միանում է մրցաշարին…' }
 };
 const language = new URLSearchParams(location.search).get('lang');
 const lang = words[language] ? language : 'en';
@@ -15,8 +15,7 @@ levels.forEach((blinds, index) => {
   stages.push({ level: index + 1, blinds, duration: 1200 });
   if ((index + 1) % 4 === 0 && index < levels.length - 1) stages.push({ after: index + 1, duration: 900 });
 });
-const demo = { stage: 0, remaining: 1200, end: null, players: Array.from({ length: 27 }, (_, i) => ({ name: `Player ${i + 1}`, table: Math.floor(i / 9), seat: i % 9 + 1, rebuys: 0, addons: 0, place: null })) };
-let state = TripShared.configured ? null : demo;
+let state = null;
 const $ = id => document.getElementById(id);
 const format = number => Math.round(number).toLocaleString('en-US');
 const stageName = stage => stage.level ? `${t('level')} ${stage.level}` : t('break');
@@ -51,11 +50,18 @@ function render() {
       const player = seated.find(item => item.seat === seat);
       const row = document.createElement('div'); row.className = 'seat';
       const number = document.createElement('span'); number.className = 'seat-number'; number.textContent = seat;
-      const name = document.createElement('span'); name.className = player ? 'seat-name' : 'seat-name empty'; name.textContent = player ? player.name : t('empty');
+      const name = document.createElement('span'); name.className = player ? 'seat-name' : 'seat-name empty'; name.textContent = player ? player.name.trim().split(/\s+/)[0] : t('empty');
       row.append(number, name); section.append(row);
     }
     tables.append(section);
   }
+  const results = $('results');
+  results.replaceChildren();
+  state.players.filter(player => player.points != null).forEach(player => {
+    const row = document.createElement('p');
+    row.textContent = `${player.name.trim().split(/\s+/)[0]} · ${format(player.points)}`;
+    results.append(row);
+  });
 }
 let refreshing = false;
 async function refresh() {
@@ -74,6 +80,6 @@ async function refresh() {
   }
 }
 if (TripShared.configured) { refresh(); setInterval(refresh, 3000); }
-else $('connection').textContent = t('demo');
+else $('connection').textContent = t('unavailable');
 render();
 setInterval(render, 1000);
