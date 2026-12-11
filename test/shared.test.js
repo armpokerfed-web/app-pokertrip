@@ -47,3 +47,50 @@ test('TV assets work under a GitHub Pages project prefix', () => {
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'tv', asset)));
   }
 });
+
+test('TV polls the shared tournament and derives the running clock and seats', async () => {
+  function element() {
+    return {
+      textContent: '', children: [], dataset: {},
+      setAttribute() {},
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
+    };
+  }
+  const elements = new Map();
+  const intervals = new Map();
+  let now = 100000;
+  let remote = { stage: 0, remaining: 1200, end: now + 5000, players: [
+    { name: '<Alice>', table: 0, seat: 1, rebuys: 1, addons: 0, place: null },
+    { name: 'Bob', table: 1, seat: 2, rebuys: 0, addons: 0, place: 2 },
+  ] };
+  const context = {
+    location: { search: '?lang=ru' }, URLSearchParams,
+    document: {
+      documentElement: {},
+      querySelector: () => element(),
+      querySelectorAll: () => [],
+      getElementById: id => { if (!elements.has(id)) elements.set(id, element()); return elements.get(id); },
+      createElement: element,
+    },
+    TripShared: { configured: true, read: async () => remote },
+    Date: { now: () => now },
+    setInterval: (callback, ms) => intervals.set(ms, callback),
+  };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'tv', 'tv.js'), 'utf8'), context);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(elements.get('clock').textContent, '00:05');
+  assert.equal(elements.get('players-left').textContent, '1 / 2');
+  assert.equal(elements.get('average-stack').textContent, '60,000');
+  const firstTable = elements.get('tables').children[0];
+  assert.equal(firstTable.children[1].children[1].textContent, '<Alice>');
+  now += 6000;
+  intervals.get(1000)();
+  assert.equal(elements.get('stage').textContent, 'Уровень 2');
+  assert.equal(elements.get('clock').textContent, '19:59');
+  remote = { stage: 1, remaining: 700, end: null, players: [] };
+  await intervals.get(3000)();
+  assert.equal(elements.get('clock').textContent, '11:40');
+  assert.equal(elements.get('players-left').textContent, '0 / 0');
+});
