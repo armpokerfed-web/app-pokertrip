@@ -7,7 +7,8 @@ const translations = {
     pointsHelp: 'Enter points for each finished player according to your tournament rules.', reset: 'Reset tournament', level: 'Level', break: 'Break', blinds: 'Blinds',
     nextUp: 'Next', finished: 'Structure complete', table: 'Table', finalTable: 'Final table', empty: 'No players seated', seat: 'Seat', rebuy: 'Rebuy', addon: 'Add-on',
     eliminate: 'Eliminate', noResults: 'No finished players yet.', points: 'Points', confirmEliminate: 'Eliminate this player?', confirmReset: 'Reset the entire tournament? This cannot be undone.',
-    registrationClosed: 'Registration closes after the first elimination.', full: 'Maximum 27 players.', winner: 'Winner'
+    registrationClosed: 'Registration closes after the first elimination.', full: 'Maximum 27 players.', winner: 'Winner',
+    sharedNote: 'Tournament is shared with TV.', syncError: 'Sync failed. Changes remain on this device and will be retried.', loading: 'Connecting to the shared tournament…'
   },
   ru: {
     playersTab: 'Игроки', soon: 'скоро', director: 'ТУРНИРНЫЙ ДИРЕКТОР', localNote: 'Данные турнира сохраняются только в этом браузере на этом устройстве.', logout: 'Выйти',
@@ -17,7 +18,8 @@ const translations = {
     pointsHelp: 'Введите очки каждого игрока согласно правилам вашего турнира.', reset: 'Сбросить турнир', level: 'Уровень', break: 'Перерыв', blinds: 'Блайнды',
     nextUp: 'Далее', finished: 'Структура завершена', table: 'Стол', finalTable: 'Финальный стол', empty: 'Нет игроков', seat: 'Место', rebuy: 'Ребай', addon: 'Аддон',
     eliminate: 'Выбыл', noResults: 'Пока нет результатов.', points: 'Очки', confirmEliminate: 'Игрок выбыл?', confirmReset: 'Сбросить весь турнир? Это действие нельзя отменить.',
-    registrationClosed: 'Регистрация закрывается после первого выбывания.', full: 'Максимум 27 игроков.', winner: 'Победитель'
+    registrationClosed: 'Регистрация закрывается после первого выбывания.', full: 'Максимум 27 игроков.', winner: 'Победитель',
+    sharedNote: 'Турнир синхронизирован с TV.', syncError: 'Ошибка синхронизации. Изменения сохранены на устройстве; повторная попытка.', loading: 'Подключение к турниру…'
   },
   hy: {
     playersTab: 'Խաղացողներ', soon: 'շուտով', director: 'ՄՐՑԱՇԱՐԻ ՏՆՕՐԵՆ', localNote: 'Մրցաշարի տվյալները պահվում են միայն այս սարքի դիտարկչում։', logout: 'Դուրս գալ',
@@ -27,7 +29,8 @@ const translations = {
     pointsHelp: 'Մուտքագրեք ավարտած խաղացողների միավորները՝ ըստ մրցաշարի կանոնների։', reset: 'Վերակայել մրցաշարը', level: 'Մակարդակ', break: 'Ընդմիջում', blinds: 'Բլայնդներ',
     nextUp: 'Հաջորդը', finished: 'Կառուցվածքն ավարտված է', table: 'Սեղան', finalTable: 'Եզրափակիչ սեղան', empty: 'Խաղացողներ չկան', seat: 'Տեղ', rebuy: 'Ռիբայ', addon: 'Ադդոն',
     eliminate: 'Դուրս է մնացել', noResults: 'Դեռ արդյունքներ չկան։', points: 'Միավորներ', confirmEliminate: 'Խաղացողը դո՞ւրս է մնացել։', confirmReset: 'Վերակայե՞լ ամբողջ մրցաշարը։ Գործողությունը հնարավոր չէ հետարկել։',
-    registrationClosed: 'Գրանցումը փակվում է առաջին դուրս մնալուց հետո։', full: 'Առավելագույնը՝ 27 խաղացող։', winner: 'Հաղթող'
+    registrationClosed: 'Գրանցումը փակվում է առաջին դուրս մնալուց հետո։', full: 'Առավելագույնը՝ 27 խաղացող։', winner: 'Հաղթող',
+    sharedNote: 'Մրցաշարը համաժամացվում է TV-ի հետ։', syncError: 'Համաժամացումը ձախողվեց։ Փոփոխությունները պահված են սարքում, կրկին կփորձենք։', loading: 'Միանում է մրցաշարին…'
   }
 };
 const levels = [[100,200],[200,400],[300,600],[400,800],[500,1000],[600,1200],[800,1600],[1000,2000],[1500,3000],[2000,4000],[3000,6000],[4000,8000],[5000,10000],[6000,12000],[8000,16000],[10000,20000],[15000,30000],[20000,40000],[30000,60000],[40000,80000],[50000,100000],[60000,120000],[80000,160000],[100000,200000]];
@@ -47,7 +50,34 @@ try {
   state = JSON.parse(localStorage.getItem(storageKey));
   if (!state || !Array.isArray(state.players) || !stages[state.stage] || !Number.isFinite(state.remaining)) state = freshState();
 } catch { state = freshState(); }
-function save() { localStorage.setItem(storageKey, JSON.stringify(state)); }
+let pending = null;
+const pendingKey = 'trip-td-pending-sync-v1';
+let writing = false;
+let syncStatus = TripShared.configured ? 'loading' : 'localNote';
+function status(key) {
+  syncStatus = key;
+  document.querySelector('[data-i18n="localNote"]').textContent = t(key);
+}
+async function flush() {
+  if (writing || !pending) return;
+  writing = true;
+  const snapshot = pending;
+  try {
+    await TripShared.write(JSON.parse(snapshot));
+    if (pending === snapshot) { pending = null; localStorage.removeItem(pendingKey); }
+    status('sharedNote');
+  } catch {
+    status('syncError');
+  } finally {
+    writing = false;
+  }
+  if (pending && pending !== snapshot) flush();
+}
+function save() {
+  const snapshot = JSON.stringify(state);
+  localStorage.setItem(storageKey, snapshot);
+  if (TripShared.configured) { pending = snapshot; localStorage.setItem(pendingKey, snapshot); flush(); }
+}
 function activePlayers() { return state.players.filter(player => !player.place); }
 function formatBlinds(blinds) { return blinds.map(number => number.toLocaleString('en-US')).join(' / '); }
 function stageName(stage) { return stage.level ? `${t('level')} ${stage.level}` : `${t('break')} · ${t('level')} ${stage.after}`; }
@@ -169,6 +199,7 @@ function renderResults() {
 function translate() {
   document.documentElement.lang = language;
   document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = t(element.dataset.i18n); });
+  status(syncStatus);
   document.querySelectorAll('[data-placeholder]').forEach(element => { element.placeholder = t(element.dataset.placeholder); });
   document.querySelectorAll('[data-lang]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lang === language)));
   renderClock(); renderPlayers(); renderResults();
@@ -196,10 +227,48 @@ $('player-form').addEventListener('submit', event => {
 });
 $('reset').addEventListener('click', () => { if (confirm(t('confirmReset'))) { state = freshState(); save(); translate(); } });
 $('logout').addEventListener('click', async () => {
+  if (TripShared.configured) {
+    if (pending) { status('syncError'); return; }
+    TripShared.signOut();
+    try { await fetch('logout', { method: 'POST' }); } catch {}
+    location.assign('login.html');
+    return;
+  }
   try { const response = await fetch('/td/logout', { method: 'POST' }); if (response.ok) location.assign('/td/login.html'); }
   catch { alert('Unable to connect. Please try again.'); }
 });
-balance();
-save();
-translate();
-setInterval(() => { const stage = state.stage; const running = state.end !== null; renderClock(); if (stage !== state.stage || running !== (state.end !== null)) save(); }, 1000);
+async function initialize() {
+  if (TripShared.configured) {
+    $('dashboard').inert = true;
+    translate();
+    try {
+      await TripShared.token();
+    } catch {
+      location.assign('login.html');
+      return;
+    }
+    try {
+      const remote = await TripShared.read();
+      if (!remote || !Array.isArray(remote.players) || !stages[remote.stage] || !Number.isFinite(remote.remaining) || (remote.end !== null && !Number.isFinite(remote.end))) throw new Error('Invalid tournament');
+      const saved = localStorage.getItem(pendingKey);
+      state = saved ? JSON.parse(saved) : remote;
+      if (!Array.isArray(state.players) || !stages[state.stage] || !Number.isFinite(state.remaining)) throw new Error('Invalid local tournament');
+      pending = saved;
+      localStorage.setItem(storageKey, JSON.stringify(state));
+      status('sharedNote');
+      $('dashboard').inert = false;
+      if (pending) flush();
+    } catch {
+      status('syncError');
+      setTimeout(initialize, 3000);
+      return;
+    }
+  } else {
+    balance();
+    save();
+  }
+  translate();
+  setInterval(() => { const stage = state.stage; const running = state.end !== null; renderClock(); if (stage !== state.stage || running !== (state.end !== null)) save(); }, 1000);
+  if (TripShared.configured) setInterval(flush, 3000);
+}
+initialize();

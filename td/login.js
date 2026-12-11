@@ -22,9 +22,14 @@ document.getElementById('login-form').addEventListener('submit', async event => 
   button.disabled = true;
   error.textContent = '';
   try {
-    const response = await fetch('/td/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: document.getElementById('password').value }) });
+    const password = document.getElementById('password').value;
+    if (TripShared.configured) await TripShared.signIn(password);
+    const server = await fetch('session');
+    const response = server.ok || !TripShared.configured
+      ? await fetch('login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) })
+      : null;
     document.getElementById('password').value = '';
-    if (response.ok) location.assign('/td/');
+    if ((response && response.ok) || (!response && TripShared.configured)) location.assign('./');
     else error.textContent = messages[language].error;
   } catch {
     error.textContent = messages[language].unavailable;

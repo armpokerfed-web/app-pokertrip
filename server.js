@@ -107,6 +107,12 @@ function createServer({ root = __dirname, password = process.env.TD_PASSWORD } =
         ['/index.html', path.join(base, 'index.html')],
         ['/app.js', path.join(base, 'app.js')],
         ['/style.css', path.join(base, 'style.css')],
+        ['/supabase-config.js', path.join(base, 'supabase-config.js')],
+        ['/shared.js', path.join(base, 'shared.js')],
+        ['/tv/', path.join(base, 'tv', 'index.html')],
+        ['/tv/index.html', path.join(base, 'tv', 'index.html')],
+        ['/tv/tv.js', path.join(base, 'tv', 'tv.js')],
+        ['/tv/tv.css', path.join(base, 'tv', 'tv.css')],
         ['/td/', path.join(base, 'td', 'index.html')],
         ['/td/index.html', path.join(base, 'td', 'index.html')],
         ['/td/td.js', path.join(base, 'td', 'td.js')],
@@ -197,6 +203,7 @@ function createServer({ root = __dirname, password = process.env.TD_PASSWORD } =
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return reply(res, 405, 'Method not allowed', { Allow: 'GET, HEAD' });
       if (pathname === '/td') return reply(res, 302, '', { Location: '/td/' });
+      if (pathname === '/tv') return reply(res, 302, '', { Location: '/tv/' });
       if (pathname === '/td/login.html' && authenticated(req)) return reply(res, 302, '', { Location: '/td/' });
       if (pathname.startsWith('/td/') && !PUBLIC_TD.has(pathname) && !authenticated(req)) {
         if (pathname.endsWith('/') || pathname.endsWith('.html')) return reply(res, 302, '', { Location: '/td/login.html' });

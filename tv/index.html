@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071d17">
+  <title>TRIP OPEN CUP | TV</title>
+  <link rel="stylesheet" href="tv.css">
+  <script src="../supabase-config.js" defer></script>
+  <script src="../shared.js" defer></script>
+  <script src="tv.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><span>♠</span><strong>TRIP<small>POKER CLUB</small></strong></div>
+    <h1>TRIP OPEN CUP</h1>
+    <nav aria-label="Language"><a href="?lang=hy">HY</a><a href="?lang=ru">RU</a><a href="?lang=en">EN</a></nav>
+  </header>
+  <main>
+    <section class="clock-panel">
+      <div id="stage" class="eyebrow"></div>
+      <div id="clock">20:00</div>
+      <div id="blinds"></div>
+    </section>
+    <section class="stats">
+      <div><span data-text="playersLeft"></span><strong id="players-left"></strong></div>
+      <div><span data-text="averageStack"></span><strong id="average-stack"></strong></div>
+      <div><span data-text="nextLevel"></span><strong id="next-level"></strong></div>
+    </section>
+    <section id="tables" class="tables" aria-label="Tables"></section>
+    <p id="connection" role="status"></p>
+  </main>
+</body>
+</html>
