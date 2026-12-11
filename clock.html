@@ -12,11 +12,12 @@
   header h1 { color: var(--gold); margin: 0; font-size: 2.2rem; letter-spacing: 3px; }
   .lang { color: var(--gold); opacity: .7; }
   .level { text-align: center; color: var(--gold); font-size: 1.6rem; font-weight: bold; margin-top: 24px; letter-spacing: 2px; }
-  .timer { text-align: center; font-size: 11rem; font-weight: bold; line-height: 1; margin: 8px 0; font-variant-numeric: tabular-nums; }
+  .timer { text-align: center; font-size:  clamp(4rem, 22vw, clamp(4rem, 22vw, 11rem)
+font-weight: bold; line-height: 1; margin: 8px 0; font-variant-numeric: tabular-nums; }
   .timer.low { color: #ff6b6b; }
   .blinds { text-align: center; font-size: 2.2rem; color: #fff; }
   .ante { text-align: center; font-size: 1.2rem; color: #aaa; margin-top: 4px; }
-  .stats { display: flex; gap: 20px; justify-content: center; margin: 32px 40px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; margin: 32px 40px; }
   .stat { flex: 1; border: 1px solid var(--line); padding: 16px; text-align: center; }
   .stat .label { font-size: 1.1rem; letter-spacing: 1px; }
   .stat .value { font-size: 2.4rem; color: var(--gold); font-weight: bold; margin-top: 6px; }
