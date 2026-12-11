@@ -64,7 +64,7 @@ const TripShared = (() => {
     });
   }
   async function players(director = false) {
-    return request(director ? '/rest/v1/trip_players?select=id,name,phone' : '/rest/v1/trip_public_players?select=id,name', {}, director ? await token() : config.anonKey);
+    return request(director ? '/rest/v1/trip_players?select=id,name,phone' : '/rest/v1/trip_players?select=name&order=created_at.desc', {}, director ? await token() : config.anonKey);
   }
   async function deletePlayer(id) {
     await request('/rest/v1/trip_players?id=eq.' + encodeURIComponent(id), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, await token());

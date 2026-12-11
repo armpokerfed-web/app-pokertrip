@@ -42,33 +42,30 @@ For the configuration file and where to find the public credentials, see
    create a director user with an email and strong password. Copy its user UUID
    from the Authentication users page.
 2. The app expects the existing `trip_players` table to have `id` (a generated
-   primary key), `name` and `phone` columns, and `trip_tournament` to have
+   primary key), `name`, `phone`, and `created_at` (defaulting to the current
+   timestamp) columns, and `trip_tournament` to have
    `id` and `state` (jsonb) columns. Verify those columns and any existing data
    and dependencies before applying the following. Replace the UUID with the
    director user's UUID. Remove any existing permissive policies and grants on
    both tables first, including column-level and inherited role grants:
    PostgreSQL policies combine with OR and can otherwise expose phone numbers
-   or permit unauthorized writes. Ensure the view owner can read all registrations
-   and that the view uses owner privileges, not `security_invoker`.
+   or permit unauthorized writes.
 
    ```sql
    alter table public.trip_players enable row level security;
    alter table public.trip_tournament enable row level security;
    revoke all on public.trip_players, public.trip_tournament from public, anon, authenticated;
    grant insert (name, phone) on public.trip_players to anon, authenticated;
+   grant select (name, created_at) on public.trip_players to anon;
    grant select, delete on public.trip_players to authenticated;
    create policy "Public registration" on public.trip_players
      for insert to anon, authenticated with check (true);
+   create policy "Public reads registration names" on public.trip_players
+     for select to anon using (true);
    create policy "Director reads registrations" on public.trip_players
      for select to authenticated using (auth.uid() = 'DIRECTOR-USER-UUID'::uuid);
    create policy "Director deletes registrations" on public.trip_players
      for delete to authenticated using (auth.uid() = 'DIRECTOR-USER-UUID'::uuid);
-
-   -- This owner-executed view exposes only the public fields.
-   create or replace view public.trip_public_players as
-     select id, name from public.trip_players;
-   revoke all on public.trip_public_players from public, anon, authenticated;
-   grant select on public.trip_public_players to anon, authenticated;
 
    insert into public.trip_tournament (id, state) values
      (1, '{"stage":0,"remaining":1200,"end":null,"players":[]}'::jsonb)
@@ -91,7 +88,7 @@ For the configuration file and where to find the public credentials, see
 
 Anyone can read the tournament, including player names, seating, eliminations,
 and points. Do not enter private information in tournament names or state.
-Test the policies and view with anonymous and non-director credentials before
+Test the policies and column grants with anonymous and non-director credentials before
 deployment, including attempts to read phone numbers and modify either table.
 Supabase row-level security and column permissions, not
 the hidden TD page, protect private access and writes; allow anonymous inserts
