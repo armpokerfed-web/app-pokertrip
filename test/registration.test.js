@@ -135,3 +135,66 @@ test('registration shows a new player even when tournament loading fails', async
   assert.equal(JSON.stringify(get('player-list')).includes('095799584'), false);
   assert.equal(get('connection').textContent, 'Unable to connect to the shared data. Please try again.');
 });
+
+test('registration reloads names after insert and ignores stale polling responses', async () => {
+  const elements = new Map();
+  function element() {
+    return {
+      textContent: '', value: '', children: [], events: {}, dataset: {},
+      append(...children) { this.children.push(...children); },
+      replaceChildren(...children) { this.children = children; },
+      addEventListener(name, callback) { this.events[name] = callback; },
+      querySelector() { return this.button || (this.button = element()); },
+      reset() {},
+    };
+  }
+  const get = id => {
+    if (!elements.has(id)) elements.set(id, element());
+    return elements.get(id);
+  };
+  let players = [{ name: 'Bob' }, { name: 'Alice' }];
+  let poll;
+  let resolveStale;
+  let holdNext = false;
+  const context = {
+    document: { documentElement: {}, getElementById: get, querySelectorAll: () => [], createElement: element },
+    localStorage: { getItem: () => null, setItem() {} },
+    TripShared: {
+      configured: true,
+      players: () => {
+        const snapshot = players.slice();
+        if (holdNext) {
+          holdNext = false;
+          return new Promise(resolve => { resolveStale = () => resolve(snapshot); });
+        }
+        return Promise.resolve(snapshot);
+      },
+      read: async () => ({ players: [] }),
+      register: async name => { players.unshift({ name }); },
+    },
+    setInterval: callback => { poll = callback; },
+  };
+  vm.createContext(context);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'), context);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(get('player-count').textContent, 2);
+  assert.deepEqual(get('player-list').children.map(row => row.children[1].children[0].textContent), ['Bob', 'Alice']);
+
+  holdNext = true;
+  const stalePoll = poll();
+  get('player-name').value = 'Carol';
+  get('player-phone').value = 'private';
+  const form = get('player-form');
+  await form.events.submit({ preventDefault() {}, target: form });
+  assert.equal(get('player-count').textContent, 3);
+  assert.equal(get('player-list').children[0].children[1].children[0].textContent, 'Carol');
+  assert.equal(JSON.stringify(get('player-list')).includes('private'), false);
+  resolveStale();
+  await stalePoll;
+  assert.equal(get('player-count').textContent, 3);
+
+  players.unshift({ name: 'Dana' });
+  await poll();
+  assert.equal(get('player-count').textContent, 4);
+  assert.equal(get('player-list').children[0].children[1].children[0].textContent, 'Dana');
+});

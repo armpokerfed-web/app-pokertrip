@@ -70,6 +70,8 @@ let page = 1;
 let connectionError = false;
 let registrationMessage = '';
 let registrationError = '';
+let refreshSequence = 0;
+let playersSequence = 0;
 const $ = id => document.getElementById(id);
 const t = key => translations[language][key];
 
@@ -192,10 +194,14 @@ $('next').addEventListener('click', () => { page++; renderPlayers(); });
 render();
 async function refresh() {
   if (!TripShared.configured) return;
+  const sequence = ++refreshSequence;
   const [players, tournament] = await Promise.allSettled([TripShared.players(), TripShared.read()]);
   const playersValid = players.status === 'fulfilled' && Array.isArray(players.value);
   const tournamentValid = tournament.status === 'fulfilled' && tournament.value && Array.isArray(tournament.value.players);
-  if (playersValid) data.players = players.value;
+  if (playersValid && sequence > playersSequence) {
+    data.players = players.value;
+    playersSequence = sequence;
+  }
   if (tournamentValid) data.results = tournament.value.players.filter(player => player.points != null);
   connectionError = !playersValid || !tournamentValid;
   render();

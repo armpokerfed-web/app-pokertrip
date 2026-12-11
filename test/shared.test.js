@@ -40,7 +40,8 @@ test('shared tournament reads publicly and writes with a director session', asyn
   assert.equal(requests[3].options.headers.Authorization, 'Bearer ' + 'public-key');
   assert.equal(requests[3].options.body, '{"name":"Alice","phone":"123"}');
   await shared.players();
-  assert.match(requests[4].url, /\/trip_public_players\?select=id,name$/);
+  assert.match(requests[4].url, /\/trip_players\?select=name&order=created_at\.desc$/);
+  assert.equal(requests[4].options.headers.Authorization, 'Bearer ' + 'public-key');
   await shared.players(true);
   assert.match(requests[5].url, /\/trip_players\?select=id,name,phone$/);
   assert.equal(requests[5].options.headers.Authorization, 'Bearer ' + 'director-token');
