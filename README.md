@@ -15,10 +15,11 @@ out locks the page, while clearing browser storage removes the password. Open
 `/tv/` on the monitor; it polls tournament row `id = 1` every three seconds.
 Choose TV language via `?lang=hy`, `?lang=ru` or `?lang=en`.
 
-TD can change the existing `level`, `timer_seconds`, and `status` columns.
+TD can change the `level`, `timer_seconds`, `status`, and `is_break` columns.
 Start and pause save the status to Supabase. The TD page must remain open to
 advance and save the timer; if it closes, the last saved value remains until a
-TD page is opened again. TV polls the saved value every three seconds and shows
+TD page is opened again. Levels advance automatically after 20 minutes, with a
+15-minute break after level 4. TV polls the saved value every three seconds and shows
 the first four levels' blinds and available `players_left`, `total_chips`, and
 `avg_stack` values. It does not display other database columns.
 
@@ -38,3 +39,7 @@ UPDATE permissions and an applicable row-level security policy for that row.
 The application does not create columns, rows, grants or policies. Existing
 `trip_players` permissions must separately allow public registration and name
 reads without exposing phone numbers. Test all permissions before deployment.
+The tournament row must also have a boolean `is_break` column (default `false`)
+for the break transition; add it in Supabase before using the timer if needed.
+For example, run `ALTER TABLE public.trip_tournament ADD COLUMN IF NOT EXISTS
+is_break boolean NOT NULL DEFAULT false;` in the Supabase SQL editor.

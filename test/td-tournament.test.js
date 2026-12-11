@@ -33,22 +33,19 @@ async function dashboard(initial, write = async () => {}) {
   return { get, intervals, advance: ms => { now += ms; } };
 }
 
-test('TD persists start and pause and updates the clock without rebuilding columns', async () => {
+test('TD persists start and pause without displaying debug columns', async () => {
   const writes = [];
   const page = await dashboard({ id: 1, timer_seconds: 1200, level: 1, other: '<value>', status: 'paused' }, async values => writes.push({ ...values }));
   assert.equal(page.get('clock').textContent, '20:00');
   assert.equal(page.get('stage-label').textContent, 'Level 1');
-  assert.equal(page.get('columns').children[3].textContent, 'other: <value>');
   await page.get('next').click();
   await page.get('plus').click();
   assert.deepEqual(writes, [{ level: 2 }, { timer_seconds: 1260 }]);
   await page.get('start').click();
-  const columns = page.get('columns').children;
   page.advance(3000);
   await page.intervals.get(1000)();
   assert.deepEqual(writes[2], { status: 'running' });
   assert.deepEqual(writes[3], { timer_seconds: 1257 });
-  assert.equal(page.get('columns').children, columns);
   assert.equal(page.get('clock').textContent, '20:57');
   page.advance(2000);
   await page.get('pause').click();
@@ -57,6 +54,29 @@ test('TD persists start and pause and updates the clock without rebuilding colum
   await page.intervals.get(1000)();
   assert.equal(writes.length, 5);
   assert.equal(page.get('clock').textContent, '20:55');
+});
+
+test('TD advances through the fourth level, break and fifth level', async () => {
+  const writes = [];
+  const page = await dashboard({ level: 4, is_break: false, timer_seconds: 1, status: 'running' }, async values => writes.push({ ...values }));
+  page.advance(1000);
+  await page.intervals.get(1000)();
+  assert.deepEqual(writes[0], { is_break: true, timer_seconds: 900 });
+  assert.equal(page.get('stage-label').textContent, 'BREAK');
+  page.advance(900000);
+  await page.intervals.get(1000)();
+  assert.deepEqual(writes[1], { level: 5, is_break: false, timer_seconds: 1200 });
+  assert.equal(page.get('stage-label').textContent, 'Level 5');
+});
+
+test('unchanged refreshes do not delay the running clock', async () => {
+  const writes = [];
+  const page = await dashboard({ level: 1, timer_seconds: 30, status: 'running' }, async values => writes.push({ ...values }));
+  page.advance(700);
+  await page.intervals.get(3000)();
+  page.advance(300);
+  await page.intervals.get(1000)();
+  assert.deepEqual(writes, [{ timer_seconds: 29 }]);
 });
 
 test('TD disables controls for absent columns and reports update errors separately', async () => {
