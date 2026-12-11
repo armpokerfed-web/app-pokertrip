@@ -89,6 +89,7 @@ test('TV assets work under a GitHub Pages project prefix', () => {
     assert.ok(url.pathname.startsWith('/project/'));
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'tv', asset)));
   }
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'tv', 'tv.css'), 'utf8'), /\[hidden\]\s*\{\s*display:\s*none\s*!important/);
 });
 
 test('all pages load the same configuration before the shared client', () => {
