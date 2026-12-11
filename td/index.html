@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071d17">
+  <title>TRIP OPEN CUP | Tournament Director</title>
+  <link rel="stylesheet" href="/td/td.css">
+  <script src="/td/td.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="/" aria-label="TRIP Poker Club"><span class="brand-suit">♠</span><span>TRIP<small>POKER CLUB</small></span></a>
+    <span class="header-title">TD</span>
+    <div class="languages" role="group" aria-label="Language">
+      <button type="button" data-lang="hy">HY</button><button type="button" data-lang="ru">RU</button><button type="button" data-lang="en">EN</button>
+    </div>
+  </header>
+  <nav class="tabs" aria-label="Sections">
+    <a href="/" data-i18n="playersTab">Players</a><span class="selected">TD</span><span class="disabled" aria-disabled="true">TV <small data-i18n="soon">soon</small></span>
+  </nav>
+  <main>
+    <div class="tournament-brand">
+      <div class="emblem"><span>♠</span><strong>TRIP</strong><small>POKER CLUB</small></div>
+      <p class="eyebrow" data-i18n="director">TOURNAMENT DIRECTOR</p>
+      <h1>TRIP OPEN CUP</h1>
+    </div>
+    <section id="dashboard">
+      <div class="dashboard-top"><p data-i18n="localNote">Tournament data is saved only in this browser on this device.</p><button id="logout" type="button" class="quiet" data-i18n="logout">Log out</button></div>
+      <div class="facts">
+        <div><small data-i18n="startingStack">Starting stack</small><strong>20,000</strong></div>
+        <div><small data-i18n="levelLength">Level</small><strong data-i18n="minutes20">20 min</strong></div>
+        <div><small data-i18n="breakLength">Break after 4 levels</small><strong data-i18n="minutes15">15 min</strong></div>
+      </div>
+      <section class="card clock-card">
+        <p class="eyebrow" id="stage-label"></p>
+        <div id="clock" class="clock" aria-live="off">20:00</div>
+        <p id="blinds" class="blinds"></p>
+        <p id="next-stage" class="muted"></p>
+        <div class="timer-controls">
+          <button type="button" id="start" class="gold" data-i18n="start">Start</button>
+          <button type="button" id="pause" data-i18n="pause">Pause</button>
+          <button type="button" id="previous" data-i18n="previous">Previous</button>
+          <button type="button" id="next" data-i18n="next">Next</button>
+          <button type="button" id="plus">+1 <span data-i18n="minute">min</span></button>
+          <button type="button" id="minus">−1 <span data-i18n="minute">min</span></button>
+        </div>
+      </section>
+      <section class="card">
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="seating">SEATING</p><h2 data-i18n="players">Players</h2></div><strong id="player-count" class="badge">0 / 27</strong></div>
+        <form id="player-form" class="player-form">
+          <label class="sr-only" for="player-name" data-i18n="playerName">Player name</label>
+          <input id="player-name" maxlength="80" required data-placeholder="playerName" placeholder="Player name">
+          <button class="gold" type="submit" data-i18n="addPlayer">Add player</button>
+        </form>
+        <p class="muted" data-i18n="seatingHelp">Players are seated and tables balanced automatically. At 9 players, everyone moves to the final table.</p>
+        <div id="tables" class="tables"></div>
+      </section>
+      <section class="card">
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="standings">STANDINGS</p><h2 data-i18n="results">Places &amp; points</h2></div></div>
+        <p class="muted" data-i18n="pointsHelp">Enter points for each finished player according to your tournament rules.</p>
+        <div id="results"></div>
+      </section>
+      <div class="reset-row"><button type="button" id="reset" class="danger" data-i18n="reset">Reset tournament</button></div>
+    </section>
+  </main>
+</body>
+</html>
