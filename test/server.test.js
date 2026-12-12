@@ -32,6 +32,22 @@ test('public site and TD files are available for the browser-local login', async
   assert.deepEqual(await (await request('/td/session')).json(), { authenticated: false });
 });
 
+test('employee administration page and its assets are served', async t => {
+  const server = createServer({ root: path.join(__dirname, '..') });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  for (const [url, type] of [
+    ['/admin-employees.html', 'text/html'],
+    ['/admin-employees.js', 'text/javascript'],
+    ['/admin-employees.css', 'text/css'],
+  ]) {
+    const response = await fetch(base + url);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), new RegExp(type));
+  }
+});
+
 test('login creates a protected session and logout invalidates it', async t => {
   const { request, login } = await setup(t);
   assert.equal((await login('wrong')).status, 401);

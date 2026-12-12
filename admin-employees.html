@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="hy">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071d17">
+  <title>TRIP POKER CLUB | Աշխատակիցներ</title>
+  <link rel="stylesheet" href="admin-employees.css">
+  <script src="supabase-config.js" defer></script>
+  <script src="admin-employees.js" defer></script>
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="./" aria-label="TRIP Poker Club"><span class="brand-suit">♠</span><span>TRIP<small>POKER CLUB</small></span></a>
+    <span class="header-title">ԱՇԽԱՏԱԿԻՑՆԵՐ</span>
+    <a class="back-link" href="./">Գլխավոր էջ</a>
+  </header>
+  <main>
+    <h1>Աշխատակիցների կառավարում</h1>
+    <p id="status" role="status" aria-live="polite">Միանում է…</p>
+    <p class="notice">RLS-ի allow-all կանոնները ցանկացածին թույլ են տալիս հրապարակային բանալիով կարդալ և փոփոխել տվյալները։ Մինչև օգտագործելը սահմանափակեք մուտքը միայն ադմինների համար՝ Supabase Auth/RLS-ի միջոցով։</p>
+
+    <section class="card" aria-labelledby="employees-heading">
+      <h2 id="employees-heading">Աշխատակիցներ</h2>
+      <form id="employee-form" class="form-grid">
+        <input id="employee-id" type="hidden">
+        <label>Անուն<input id="first-name" required maxlength="100" autocomplete="given-name"></label>
+        <label>Ազգանուն<input id="last-name" required maxlength="100" autocomplete="family-name"></label>
+        <label>Հեռախոս<input id="phone" type="tel" maxlength="40" autocomplete="tel"></label>
+        <label>Պաշտոն<select id="position" required></select></label>
+        <label>Ժամավճար<input id="hourly-rate" type="number" min="0" step="0.01" required></label>
+        <div class="form-actions"><button id="employee-submit" class="gold" type="submit">Ավելացնել աշխատակից</button><button id="employee-cancel" class="secondary" type="button" hidden>Չեղարկել</button></div>
+      </form>
+      <div id="employees-list" class="list"></div>
+    </section>
+
+    <section class="card" aria-labelledby="schedule-heading">
+      <h2 id="schedule-heading">Աշխատանքային գրաֆիկ</h2>
+      <form id="shift-form" class="form-grid">
+        <label>Աշխատակից<select id="shift-employee" required></select></label>
+        <label>Ամսաթիվ<input id="shift-date" type="date" required></label>
+        <label>Սկիզբ<input id="shift-start" type="time" required></label>
+        <label>Ավարտ<input id="shift-end" type="time" required></label>
+        <button class="gold" type="submit">Ավելացնել հերթափոխ</button>
+      </form>
+      <div class="filters" role="group" aria-label="Գրաֆիկի ժամանակահատված">
+        <label>Ամսաթիվ<input id="schedule-date" type="date"></label>
+        <button type="button" class="period selected" data-period="day">Օր</button>
+        <button type="button" class="period" data-period="week">Շաբաթ</button>
+        <button type="button" class="period" data-period="month">Ամիս</button>
+      </div>
+      <div id="shifts-list" class="list"></div>
+    </section>
+
+    <section class="card" aria-labelledby="requests-heading">
+      <h2 id="requests-heading">Աշխատակիցների հայտեր</h2>
+      <div id="requests-list" class="list"></div>
+    </section>
+
+    <section class="card" aria-labelledby="salary-heading">
+      <h2 id="salary-heading">Աշխատավարձ</h2>
+      <form id="salary-form" class="form-grid">
+        <label>Աշխատակից<select id="salary-employee" required></select></label>
+        <label>Ամիս<input id="salary-month" type="month" required></label>
+        <label>Աշխատած ժամեր<input id="salary-hours" type="number" min="0" step="0.01" required></label>
+        <p id="salary-calculation" class="calculation">Ընդհանուր՝ 0.00 ֏</p>
+        <button class="gold" type="submit">Ավելացնել աշխատավարձ</button>
+      </form>
+      <div id="salary-list" class="list"></div>
+    </section>
+  </main>
+</body>
+</html>
