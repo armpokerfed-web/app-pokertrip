@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Покерный клуб — Таймер, Регистрация и Рейтинг</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #090e14;
+      color: #f1f5f9;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .felt-gradient {
+      background: radial-gradient(circle at 50% 25%, rgba(16, 185, 129, 0.16) 0%, rgba(15, 23, 42, 0.92) 65%, #090e14 100%);
+    }
+    .glass-card {
+      background: rgba(17, 24, 39, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="5"></circle>
+            <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="text-sm sm:text-base font-bold tracking-tight text-white truncate" id="headerTournamentTitle">Weekly Club Cup #14</div>
+          <div class="text-xs text-slate-400 flex items-center gap-2">
+            <span>Спортивный покер</span>
+            <span class="text-slate-600">•</span>
+            <span id="headerStatusBadge" class="text-emerald-400 font-medium">Идёт турнир</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- View Tabs -->
+      <nav class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-white/10 overflow-x-auto">
+        <button data-tab="clock" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="timer" class="w-4 h-4"></i>
+          <span>Таймер</span>
+        </button>
+        <button data-tab="players" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Регистрация</span>
+          <span id="navActiveBadge" class="ml-0.5 px-1.5 py-0.2 rounded-md bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">0</span>
+        </button>
+        <button data-tab="rating" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="trophy" class="w-4 h-4"></i>
+          <span>Рейтинг</span>
+        </button>
+      </nav>
+
+      <!-- Global Quick Actions -->
+      <div class="hidden md:flex items-center gap-2">
+        <button id="btnSoundToggle" class="p-2 rounded-lg border border-white/10 bg-slate-900 hover:bg-slate-800 text-slate-300 transition" title="Звуковые сигналы">
+          <i data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+        <button id="btnTvMode" class="px-2.5 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-xs font-medium text-emerald-300 transition flex items-center gap-1.5" title="Режим ТВ-табло (без кнопок управления)">
+          <i data-lucide="tv" class="w-3.5 h-3.5"></i>
+          <span>ТВ-режим</span>
+        </button>
+        <button id="btnFullscreen" class="p-2 rounded-lg border border-white/10 bg-slate-900 hover:bg-slate-800 text-slate-300 transition" title="На весь экран (ТВ)">
+          <i data-lucide="maximize" class="w-4 h-4"></i>
+        </button>
+        <button id="btnResetDemo" class="px-3 py-1.5 rounded-lg border border-white/10 bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-300 transition">
+          Сброс демо
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- TAB 1: CLOCK & DIRECTOR CONTROLS -->
+    <section id="tab-clock" class="tab-panel space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Main TV Clock Display -->
+        <div class="lg:col-span-8 felt-gradient rounded-2xl border border-emerald-500/20 p-5 sm:p-8 flex flex-col justify-between shadow-2xl relative overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span id="clockLevelBadge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                Уровень 1
+              </span>
+              <span id="clockPausedBadge" class="hidden px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30 animate-pulse">
+                Пауза
+              </span>
+            </div>
+            <div class="text-xs sm:text-sm text-slate-400 font-medium">
+              До перерыва: <span id="clockUntilBreak" class="text-slate-200 font-semibold">2 уровня</span>
+            </div>
+          </div>
+
+          <!-- Big Countdown -->
+          <div class="my-6 sm:my-8 text-center">
+            <div id="clockTimeDisplay" class="font-mono-num text-7xl sm:text-8xl md:text-9xl font-extrabold tracking-tight text-white drop-shadow-lg leading-none">
+              15:00
+            </div>
+            <div class="mt-4 w-full max-w-xl mx-auto h-2.5 bg-slate-800/90 rounded-full overflow-hidden border border-white/5">
+              <div id="clockProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <!-- Blinds & Ante Box -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <div class="sm:col-span-2 rounded-xl bg-slate-950/75 border border-white/10 p-4 flex flex-col justify-center">
+              <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1">Текущие блайнды / BBA</div>
+              <div id="clockCurrentBlinds" class="font-mono-num text-2xl sm:text-4xl font-extrabold text-emerald-400">
+                100 / 200 <span class="text-lg sm:text-2xl text-amber-400 font-bold ml-1">(200)</span>
+              </div>
+            </div>
+            <div class="rounded-xl bg-slate-950/60 border border-white/10 p-4 flex flex-col justify-center">
+              <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-1">Следующий уровень</div>
+              <div id="clockNextBlinds" class="font-mono-num text-lg sm:text-xl font-bold text-slate-200">
+                150 / 300 (300)
+              </div>
+            </div>
+          </div>
+
+          <!-- Director Controls Bar -->
+          <div class="mt-6 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnPlayPause" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center gap-2 transition shadow-lg shadow-emerald-500/20">
+                <i data-lucide="play" class="w-4 h-4"></i>
+                <span>Старт</span>
+              </button>
+              <button id="btnPrevLevel" class="p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/10 transition" title="Предыдущий уровень">
+                <i data-lucide="skip-back" class="w-4 h-4"></i>
+              </button>
+              <button id="btnNextLevel" class="p-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/10 transition" title="Следующий уровень">
+                <i data-lucide="skip-forward" class="w-4 h-4"></i>
+              </button>
+              <button id="btnMinusMin" class="px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/10 text-xs font-bold transition">-1 мин</button>
+              <button id="btnPlusMin" class="px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/10 text-xs font-bold transition">+1 мин</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnEditStructure" class="px-3.5 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+                <span>Структура блайндов</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Live Tournament Metrics & Quick Bust -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="glass-card rounded-2xl p-5 space-y-4">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Статистика турнира</h2>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3.5">
+                <div class="text-xs text-slate-400">Игроки в игре</div>
+                <div id="statPlayers" class="font-mono-num text-2xl font-extrabold text-white mt-0.5">8 / 8</div>
+              </div>
+              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3.5">
+                <div class="text-xs text-slate-400">Входы / Ре-энтри</div>
+                <div id="statEntries" class="font-mono-num text-2xl font-extrabold text-emerald-400 mt-0.5">8 (0)</div>
+              </div>
+              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3.5">
+                <div class="text-xs text-slate-400">Средний стек</div>
+                <div id="statAvgStack" class="font-mono-num text-xl font-extrabold text-white mt-0.5">25 000</div>
+                <div id="statAvgBB" class="text-xs text-amber-400 font-semibold">125 BB</div>
+              </div>
+              <div class="rounded-xl bg-slate-900/80 border border-white/5 p-3.5">
+                <div class="text-xs text-slate-400">Фишек в игре</div>
+                <div id="statTotalChips" class="font-mono-num text-xl font-extrabold text-slate-200 mt-0.5">200 000</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Upcoming Levels Preview -->
+          <div class="glass-card rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-400">Ближайшие уровни</h2>
+              <span class="text-xs text-slate-500">Пробел — пауза</span>
+            </div>
+            <div id="upcomingLevelsList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: REGISTRATION, TABLES & ELIMINATIONS -->
+    <section id="tab-players" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Registration Form -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="glass-card rounded-2xl p-5">
+            <h2 class="text-base font-bold text-white flex items-center gap-2 mb-4">
+              <i data-lucide="user-plus" class="w-5 h-5 text-emerald-400"></i>
+              <span>Регистрация игрока</span>
+            </h2>
+            <form id="registerForm" class="space-y-3.5">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Имя или никнейм</label>
+                <input id="regPlayerName" type="text" required placeholder="Например: Алексей К." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Стол №</label>
+                  <select id="regTableNum" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    <option value="1">Стол 1</option>
+                    <option value="2">Стол 2</option>
+                    <option value="3">Стол 3</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Стек</label>
+                  <input id="regStack" type="number" step="1000" min="1000" value="25000" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500" />
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Зарегистрировать в турнир</span>
+              </button>
+            </form>
+
+            <!-- Quick Pick from Club Roster -->
+            <div class="mt-5 pt-4 border-t border-white/10">
+              <div class="text-xs font-semibold text-slate-400 mb-2">Быстрый выбор из базы клуба:</div>
+              <div id="quickClubPlayers" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Finish Tournament Box -->
+          <div class="glass-card rounded-2xl p-5 border-amber-500/20">
+            <h3 class="text-sm font-bold text-white mb-1.5">Завершение турнира</h3>
+            <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+              Очки рассчитываются автоматически при каждом вылете. Когда определится победитель (1 игрок в игре), зафиксируйте итоги в историю сезона и начните новый турнир.
+            </p>
+            <button id="btnFinalizeTournament" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="award" class="w-4 h-4"></i>
+              <span>Зафиксировать турнир в рейтинг</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Players List & Eliminations -->
+        <div class="lg:col-span-8 glass-card rounded-2xl p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white">Участники турнира</h2>
+              <p class="text-xs text-slate-400">Отмечайте вылет («Выбыл»), ре-энтри и нокауты (KO) в реальном времени</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="playerSearchInput" type="text" placeholder="Поиск игрока..." class="px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+              <select id="playerStatusFilter" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-white focus:outline-none">
+                <option value="all">Все</option>
+                <option value="active">В игре</option>
+                <option value="eliminated">Выбыли</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="py-2.5 px-3">Статус / Место</th>
+                  <th class="py-2.5 px-3">Игрок</th>
+                  <th class="py-2.5 px-3">Стол</th>
+                  <th class="py-2.5 px-3 text-center">Ре-энтри</th>
+                  <th class="py-2.5 px-3 text-center">KO</th>
+                  <th class="py-2.5 px-3 text-right">Очки</th>
+                  <th class="py-2.5 px-3 text-right">Действия</th>
+                </tr>
+              </thead>
+              <tbody id="playersTableBody" class="divide-y divide-white/5 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: LEADERBOARD & RATING -->
+    <section id="tab-rating" class="tab-panel hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+        <!-- Leaderboard Table -->
+        <div class="lg:col-span-8 glass-card rounded-2xl p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="trophy" class="w-5 h-5 text-amber-400"></i>
+                <span>Таблица рейтинга сезона</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">Автоматический пересчёт по результатам завершённых и текущего турниров</p>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/90 px-3 py-2 rounded-xl border border-white/10 cursor-pointer">
+              <input id="toggleIncludeLive" type="checkbox" checked class="accent-emerald-500 rounded" />
+              <span>Учитывать текущий турнир</span>
+            </label>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-white/10 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th class="py-2.5 px-3">#</th>
+                  <th class="py-2.5 px-3">Игрок</th>
+                  <th class="py-2.5 px-3 text-center">Турниров</th>
+                  <th class="py-2.5 px-3 text-center">Побед</th>
+                  <th class="py-2.5 px-3 text-center">Топ-3</th>
+                  <th class="py-2.5 px-3 text-center">KO</th>
+                  <th class="py-2.5 px-3 text-center">Лучшее</th>
+                  <th class="py-2.5 px-3 text-right">Очки</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardTableBody" class="divide-y divide-white/5 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Rating Formula & History -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="glass-card rounded-2xl p-5 space-y-3">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Формула начисления очков</h3>
+            <select id="formulaSelector" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="dynamic">Динамическая: 10 × √(Входов) / √(Место)</option>
+              <option value="fixed">Фиксированная шкала (Топ-9)</option>
+            </select>
+            <div id="formulaDescription" class="text-xs text-slate-400 leading-relaxed bg-slate-900/70 p-3 rounded-xl border border-white/5"></div>
+          </div>
+
+          <div class="glass-card rounded-2xl p-5">
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-3">История турниров сезона</h3>
+            <div id="tournamentHistoryList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal: Edit Blind Structure -->
+  <div id="structureModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-white/15 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl">
+      <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Редактор структуры блайндов</h3>
+        <button id="btnCloseStructure" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-2" id="structureEditorBody"></div>
+      <div class="px-5 py-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex gap-2">
+          <button id="btnAddLevel" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-white/10">+ Уровень</button>
+          <button id="btnAddBreak" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-300 border border-white/10">+ Перерыв</button>
+        </div>
+        <button id="btnSaveStructure" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Применить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'poker_club_manager_v1';
+
+    const DEFAULT_LEVELS = [
+      { type: 'level', num: 1, sb: 100, bb: 200, ante: 200, durationMin: 15 },
+      { type: 'level', num: 2, sb: 150, bb: 300, ante: 300, durationMin: 15 },
+      { type: 'level', num: 3, sb: 200, bb: 400, ante: 400, durationMin: 15 },
+      { type: 'break', label: 'Перерыв (Color-up)', durationMin: 10 },
+      { type: 'level', num: 4, sb: 300, bb: 600, ante: 600, durationMin: 15 },
+      { type: 'level', num: 5, sb: 400, bb: 800, ante: 800, durationMin: 15 },
+      { type: 'level', num: 6, sb: 500, bb: 1000, ante: 1000, durationMin: 15 },
+      { type: 'break', label: 'Перерыв', durationMin: 10 },
+      { type: 'level', num: 7, sb: 800, bb: 1600, ante: 1600, durationMin: 15 },
+      { type: 'level', num: 8, sb: 1000, bb: 2000, ante: 2000, durationMin: 15 },
+      { type: 'level', num: 9, sb: 1500, bb: 3000, ante: 3000, durationMin: 15 },
+      { type: 'level', num: 10, sb: 2000, bb: 4000, ante: 4000, durationMin: 15 }
+    ];
+
+    function createInitialState() {
+      return {
+        activeTab: 'clock',
+        soundEnabled: true,
+        formula: 'dynamic',
+        includeLiveInRating: true,
+        levels: JSON.parse(JSON.stringify(DEFAULT_LEVELS)),
+        clock: {
+          currentIndex: 0,
+          remainingSec: DEFAULT_LEVELS[0].durationMin * 60,
+          running: false
+        },
+        currentTournament: {
+          id: 't-14',
+          title: 'Weekly Club Cup #14',
+          date: '12.12.2026',
+          startingStack: 25000,
+          players: [
+            { id: 'p1', name: 'Дмитрий Волков', table: 1, stack: 25000, reentries: 0, ko: 1, status: 'active', finishPos: null },
+            { id: 'p2', name: 'Анна Соколова', table: 1, stack: 25000, reentries: 0, ko: 0, status: 'active', finishPos: null },
+            { id: 'p3', name: 'Игорь Мельников', table: 1, stack: 25000, reentries: 1, ko: 2, status: 'active', finishPos: null },
+            { id: 'p4', name: 'Тимур Арутюнян', table: 1, stack: 25000, reentries: 0, ko: 0, status: 'active', finishPos: null },
+            { id: 'p5', name: 'Марина Ким', table: 2, stack: 25000, reentries: 0, ko: 1, status: 'active', finishPos: null },
+            { id: 'p6', name: 'Сергей Новиков', table: 2, stack: 25000, reentries: 0, ko: 0, status: 'active', finishPos: null },
+            { id: 'p7', name: 'Артём Громов', table: 2, stack: 25000, reentries: 0, ko: 0, status: 'eliminated', finishPos: 8 },
+            { id: 'p8', name: 'Елена Белова', table: 2, stack: 25000, reentries: 1, ko: 1, status: 'eliminated', finishPos: 7 }
+          ]
+        },
+        history: [
+          {
+            id: 't-13',
+            title: 'Weekly Club Cup #13',
+            date: '05.12.2026',
+            totalEntries: 14,
+            results: [
+              { name: 'Анна Соколова', finishPos: 1, ko: 3 },
+              { name: 'Дмитрий Волков', finishPos: 2, ko: 2 },
+              { name: 'Игорь Мельников', finishPos: 3, ko: 1 },
+              { name: 'Марина Ким', finishPos: 4, ko: 1 },
+              { name: 'Тимур Арутюнян', finishPos: 5, ko: 0 },
+              { name: 'Сергей Новиков', finishPos: 6, ko: 1 }
+            ]
+          },
+          {
+            id: 't-12',
+            title: 'DeepStack Saturday #12',
+            date: '28.11.2026',
+            totalEntries: 12,
+            results: [
+              { name: 'Дмитрий Волков', finishPos: 1, ko: 4 },
+              { name: 'Тимур Арутюнян', finishPos: 2, ko: 2 },
+              { name: 'Елена Белова', finishPos: 3, ko: 1 },
+              { name: 'Анна Соколова', finishPos: 4, ko: 0 },
+              { name: 'Артём Громов', finishPos: 5, ko: 1 }
+            ]
+          }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.currentTournament || !parsed.levels) return createInitialState();
+        return parsed;
+      } catch (e) {
+        return createInitialState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    let state = loadState();
+    let timerInterval = null;
+    let audioCtx = null;
+
+    // --- Audio (Web Audio API) ---
+    function initAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playBeep(freq = 880, duration = 0.12, type = 'sine', gainVal = 0.15) {
+      if (!state.soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playGong() {
+      if (!state.soundEnabled) return;
+      playBeep(523.25, 0.35, 'triangle', 0.25);
+      setTimeout(() => playBeep(659.25, 0.45, 'triangle', 0.22), 160);
+    }
+
+    // --- Toast ---
+    function showToast(msg, tone = 'emerald') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const border = tone === 'amber' ? 'border-amber-500/40 text-amber-200' : 'border-emerald-500/40 text-emerald-200';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl bg-slate-900/95 border ${border} text-xs sm:text-sm font-medium shadow-xl transition-all duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2600);
+    }
+
+    // --- Points Formula ---
+    function calculatePoints(totalEntries, finishPos, koCount = 0) {
+      if (!finishPos || finishPos < 1) return 0;
+      const entries = Math.max(totalEntries, finishPos, 2);
+      const koBonus = (koCount || 0) * 5;
+      if (state.formula === 'fixed') {
+        const table = [100, 75, 60, 45, 35, 25, 20, 15, 10];
+        const placePts = finishPos <= table.length ? table[finishPos - 1] : 5;
+        return Math.round(placePts + koBonus);
+      }
+      // Dynamic formula: 10 * sqrt(N) / sqrt(P) + 5 participation + 5*KO
+      const dynamicPts = 10 * (Math.sqrt(entries) / Math.sqrt(finishPos)) + 5;
+      return Math.round(dynamicPts + koBonus);
+    }
+
+    // --- Formatting ---
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function formatNum(n) {
+      return Number(n || 0).toLocaleString('ru-RU');
+    }
+
+    // --- Clock Logic ---
+    function startTicking() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!state.clock.running) return;
+        if (state.clock.remainingSec > 0) {
+          state.clock.remainingSec -= 1;
+          if (state.clock.remainingSec === 10 || (state.clock.remainingSec <= 3 && state.clock.remainingSec > 0)) {
+            playBeep(740, 0.1, 'sine', 0.14);
+          }
+          localSave();
+          renderClockOnly();
+        } else {
+          // Advance level
+          if (state.clock.currentIndex < state.levels.length - 1) {
+            state.clock.currentIndex += 1;
+            state.clock.remainingSec = state.levels[state.clock.currentIndex].durationMin * 60;
+            playGong();
+            showToast('Новый уровень блайндов!');
+          } else {
+            state.clock.running = false;
+            playGong();
+            showToast('Структура уровней завершена', 'amber');
+          }
+          saveState();
+          renderAll();
+        }
+      }, 1000);
+    }
+
+    function renderClockOnly() {
+      const lvl = state.levels[state.clock.currentIndex] || state.levels[0];
+      const totalSec = Math.max(1, lvl.durationMin * 60);
+      const pct = Math.max(0, Math.min(100, (state.clock.remainingSec / totalSec) * 100));
+      const timeEl = document.getElementById('clockTimeDisplay');
+      timeEl.textContent = formatTime(state.clock.remainingSec);
+      if (state.clock.remainingSec <= 10 && state.clock.running) {
+        timeEl.classList.add('text-rose-400');
+        timeEl.classList.remove('text-white');
+      } else {
+        timeEl.classList.remove('text-rose-400');
+        timeEl.classList.add('text-white');
+      }
+      document.getElementById('clockProgressBar').style.width = `${pct}%`;
+    }
+
+    function renderClockSection() {
+      const idx = state.clock.currentIndex;
+      const lvl = state.levels[idx] || state.levels[0];
+      const nextLvl = state.levels[idx + 1];
+
+      const badge = document.getElementById('clockLevelBadge');
+      const curBlinds = document.getElementById('clockCurrentBlinds');
+      const nextBlinds = document.getElementById('clockNextBlinds');
+
+      if (lvl.type === 'break') {
+        badge.textContent = 'Перерыв';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        curBlinds.innerHTML = `<span class="text-amber-400">${lvl.label || 'Перерыв'}</span>`;
+      } else {
+        badge.textContent = `Уровень ${lvl.num}`;
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        curBlinds.innerHTML = `${formatNum(lvl.sb)} / ${formatNum(lvl.bb)} <span class="text-lg sm:text-2xl text-amber-400 font-bold ml-1">(${formatNum(lvl.ante)})</span>`;
+      }
+
+      if (!nextLvl) {
+        nextBlinds.textContent = 'Финальный уровень';
+      } else if (nextLvl.type === 'break') {
+        nextBlinds.textContent = nextLvl.label || 'Перерыв';
+      } else {
+        nextBlinds.textContent = `${formatNum(nextLvl.sb)} / ${formatNum(nextLvl.bb)} (${formatNum(nextLvl.ante)})`;
+      }
+
+      // Levels until break
+      let untilBreak = 'Нет в расписании';
+      for (let i = idx + 1; i < state.levels.length; i++) {
+        if (state.levels[i].type === 'break') {
+          const diff = i - idx;
+          untilBreak = diff === 1 ? 'Следующий' : `Через ${diff} ур.`;
+          break;
+        }
+      }
+      document.getElementById('clockUntilBreak').textContent = lvl.type === 'break' ? 'Идёт сейчас' : untilBreak;
+
+      // Play/Pause button
+      const playBtn = document.getElementById('btnPlayPause');
+      const pausedBadge = document.getElementById('clockPausedBadge');
+      if (state.clock.running) {
+        playBtn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>Пауза</span>`;
+        playBtn.className = 'px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm flex items-center gap-2 transition shadow-lg shadow-amber-500/20';
+        pausedBadge.classList.add('hidden');
+      } else {
+        playBtn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>Старт</span>`;
+        playBtn.className = 'px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center gap-2 transition shadow-lg shadow-emerald-500/20';
+        pausedBadge.classList.remove('hidden');
+      }
+
+      // Stats
+      const players = state.currentTournament.players;
+      const activeCount = players.filter(p => p.status === 'active').length;
+      const totalReentries = players.reduce((s, p) => s + (p.reentries || 0), 0);
+      const totalEntries = players.length + totalReentries;
+      const totalChips = players.reduce((s, p) => s + p.stack * (1 + (p.reentries || 0)), 0);
+      const avgStack = activeCount > 0 ? Math.round(totalChips / activeCount) : 0;
+      const currentBB = lvl.type === 'level' ? lvl.bb : (state.levels.slice(0, idx).reverse().find(l => l.type === 'level')?.bb || 200);
+      const avgBB = currentBB > 0 ? Math.round(avgStack / currentBB) : 0;
+
+      document.getElementById('statPlayers').textContent = `${activeCount} / ${players.length}`;
+      document.getElementById('statEntries').textContent = `${totalEntries} (${totalReentries})`;
+      document.getElementById('statAvgStack').textContent = formatNum(avgStack);
+      document.getElementById('statAvgBB').textContent = `${avgBB} BB`;
+      document.getElementById('statTotalChips').textContent = formatNum(totalChips);
+      document.getElementById('navActiveBadge').textContent = activeCount;
+
+      // Upcoming levels list
+      const listEl = document.getElementById('upcomingLevelsList');
+      listEl.innerHTML = '';
+      state.levels.forEach((item, i) => {
+        const isCur = i === idx;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between px-3 py-2 rounded-xl text-xs border transition cursor-pointer ${
+          isCur
+            ? 'bg-emerald-500/15 border-emerald-500/40 text-white font-semibold'
+            : i < idx
+            ? 'bg-slate-900/40 border-white/5 text-slate-500'
+            : 'bg-slate-900/80 border-white/5 text-slate-300 hover:border-white/15'
+        }`;
+        row.innerHTML = item.type === 'break'
+          ? `<span class="text-amber-400 font-semibold">${item.label || 'Перерыв'}</span><span class="font-mono-num">${item.durationMin} мин</span>`
+          : `<span>Ур. ${item.num}: <strong class="font-mono-num">${formatNum(item.sb)}/${formatNum(item.bb)}</strong> <span class="text-slate-400">(${formatNum(item.ante)})</span></span><span class="font-mono-num">${item.durationMin} м</span>`;
+        row.addEventListener('click', () => {
+          state.clock.currentIndex = i;
+          state.clock.remainingSec = item.durationMin * 60;
+          saveState();
+          renderAll();
+        });
+        listEl.appendChild(row);
+      });
+
+      renderClockOnly();
+    }
+
+    // --- Players & Registration ---
+    function getTotalEntries() {
+      return state.currentTournament.players.reduce((sum, p) => sum + 1 + (p.reentries || 0), 0);
+    }
+
+    function eliminatePlayer(playerId) {
+      const players = state.currentTournament.players;
+      const target = players.find(p => p.id === playerId);
+      if (!target || target.status !== 'active') return;
+
+      const activeBefore = players.filter(p => p.status === 'active').length;
+      target.status = 'eliminated';
+      target.finishPos = activeBefore;
+
+      // If only 1 player remains, auto-assign 1st place (winner)
+      const remaining = players.filter(p => p.status === 'active');
+      if (remaining.length === 1) {
+        remaining[0].finishPos = 1;
+        showToast(`${target.name} выбыл (${activeBefore}-е место). Победитель: ${remaining[0].name}!`, 'amber');
+      } else {
+        showToast(`${target.name} выбыл на ${activeBefore}-м месте`);
+      }
+
+      saveState();
+      renderAll();
+    }
+
+    function restorePlayer(playerId) {
+      const players = state.currentTournament.players;
+      const target = players.find(p => p.id === playerId);
+      if (!target || target.status !== 'eliminated') return;
+
+      const oldPos = target.finishPos;
+      target.status = 'active';
+      target.finishPos = null;
+
+      // Clear winner provisional finishPos if any active player had 1
+      players.forEach(p => {
+        if (p.status === 'active') p.finishPos = null;
+        if (p.status === 'eliminated' && oldPos && p.finishPos < oldPos) {
+          p.finishPos += 1;
+        }
+      });
+
+      showToast(`${target.name} возвращён в игру`);
+      saveState();
+      renderAll();
+    }
+
+    function renderPlayersSection() {
+      const players = state.currentTournament.players;
+      const totalEntries = getTotalEntries();
+      const query = (document.getElementById('playerSearchInput').value || '').trim().toLowerCase();
+      const filter = document.getElementById('playerStatusFilter').value;
+
+      const sorted = [...players]
+        .filter(p => {
+          if (filter === 'active' && p.status !== 'active') return false;
+          if (filter === 'eliminated' && p.status !== 'eliminated') return false;
+          if (query && !p.name.toLowerCase().includes(query)) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          if (a.status === 'active' && b.status !== 'active') return -1;
+          if (a.status !== 'active' && b.status === 'active') return 1;
+          if (a.status === 'eliminated' && b.status === 'eliminated') {
+            return (a.finishPos || 999) - (b.finishPos || 999);
+          }
+          return a.table - b.table;
+        });
+
+      const tbody = document.getElementById('playersTableBody');
+      tbody.innerHTML = '';
+
+      if (sorted.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-500 text-sm">Игроки не найдены</td></tr>`;
+      } else {
+        sorted.forEach(p => {
+          const pts = p.finishPos ? calculatePoints(totalEntries, p.finishPos, p.ko) : 0;
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-white/[0.02] transition';
+
+          const statusHtml = p.status === 'active'
+            ? (p.finishPos === 1
+                ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-xs font-bold">1 место (Победитель)</span>`
+                : `<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 text-xs font-semibold">В игре</span>`)
+            : `<span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-xs font-mono-num font-bold">${p.finishPos}-е место</span>`;
+
+          tr.innerHTML = `
+            <td class="py-3 px-3 whitespace-nowrap">${statusHtml}</td>
+            <td class="py-3 px-3 font-semibold text-white">${escapeHtml(p.name)}</td>
+            <td class="py-3 px-3 text-slate-400 text-xs">Стол ${p.table}</td>
+            <td class="py-3 px-3 text-center font-mono-num text-slate-300">${p.reentries || 0}</td>
+            <td class="py-3 px-3 text-center font-mono-num text-amber-300 font-semibold">${p.ko || 0}</td>
+            <td class="py-3 px-3 text-right font-mono-num font-bold ${pts > 0 ? 'text-emerald-400' : 'text-slate-500'}">${pts > 0 ? `+${pts}` : '—'}</td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                ${p.status === 'active' ? `
+                  <button data-action="reentry" data-id="${p.id}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-white/10 transition" title="Добавить ре-энтри">+Ре-энтри</button>
+                  <button data-action="ko" data-id="${p.id}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-300 border border-white/10 transition" title="Засчитать нокаут">+KO</button>
+                  <button data-action="bust" data-id="${p.id}" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-xs text-rose-300 font-semibold border border-rose-500/30 transition">Выбыл</button>
+                ` : `
+                  <button data-action="restore" data-id="${p.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-white/10 transition">Вернуть</button>
+                `}
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Quick pick club roster
+      const rosterNames = new Set();
+      state.history.forEach(t => t.results.forEach(r => rosterNames.add(r.name)));
+      const activeNames = new Set(players.map(p => p.name.toLowerCase()));
+      const quickEl = document.getElementById('quickClubPlayers');
+      quickEl.innerHTML = '';
+      Array.from(rosterNames).forEach(name => {
+        const alreadyIn = activeNames.has(name.toLowerCase());
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = alreadyIn;
+        btn.className = `px-2.5 py-1 rounded-lg text-xs border transition ${
+          alreadyIn
+            ? 'bg-slate-900/40 border-white/5 text-slate-600 cursor-not-allowed'
+            : 'bg-slate-800 hover:bg-slate-700 border-white/10 text-slate-200'
+        }`;
+        btn.textContent = alreadyIn ? `${name} ✓` : `+ ${name}`;
+        btn.addEventListener('click', () => {
+          document.getElementById('regPlayerName').value = name;
+          document.getElementById('regPlayerName').focus();
+        });
+        quickEl.appendChild(btn);
+      });
+    }
+
+    // --- Leaderboard & Rating ---
+    function buildLeaderboard() {
+      const map = new Map();
+
+      function ensurePlayer(name) {
+        if (!map.has(name)) {
+          map.set(name, { name, games: 0, wins: 0, top3: 0, ko: 0, bestFinish: 999, points: 0 });
+        }
+        return map.get(name);
+      }
+
+      state.history.forEach(t => {
+        t.results.forEach(r => {
+          const rec = ensurePlayer(r.name);
+          rec.games += 1;
+          if (r.finishPos === 1) rec.wins += 1;
+          if (r.finishPos <= 3) rec.top3 += 1;
+          rec.ko += r.ko || 0;
+          if (r.finishPos < rec.bestFinish) rec.bestFinish = r.finishPos;
+          rec.points += calculatePoints(t.totalEntries, r.finishPos, r.ko);
+        });
+      });
+
+      if (state.includeLiveInRating) {
+        const totalEntries = getTotalEntries();
+        state.currentTournament.players.forEach(p => {
+          if (p.finishPos) {
+            const rec = ensurePlayer(p.name);
+            rec.games += 1;
+            if (p.finishPos === 1) rec.wins += 1;
+            if (p.finishPos <= 3) rec.top3 += 1;
+            rec.ko += p.ko || 0;
+            if (p.finishPos < rec.bestFinish) rec.bestFinish = p.finishPos;
+            rec.points += calculatePoints(totalEntries, p.finishPos, p.ko);
+          }
+        });
+      }
+
+      return Array.from(map.values()).sort((a, b) => {
+        if (b.points !== a.points) return b.points - a.points;
+        if (b.wins !== a.wins) return b.wins - a.wins;
+        if (a.bestFinish !== b.bestFinish) return a.bestFinish - b.bestFinish;
+        return b.ko - a.ko;
+      });
+    }
+
+    function renderRatingSection() {
+      const rows = buildLeaderboard();
+      const tbody = document.getElementById('leaderboardTableBody');
+      tbody.innerHTML = '';
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">Пока нет результатов</td></tr>`;
+      } else {
+        rows.forEach((r, idx) => {
+          const rank = idx + 1;
+          const rankBadge = rank === 1
+            ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-400/20 text-amber-300 font-bold text-xs">1</span>`
+            : rank === 2
+            ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-300/20 text-slate-200 font-bold text-xs">2</span>`
+            : rank === 3
+            ? `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-orange-400/20 text-orange-300 font-bold text-xs">3</span>`
+            : `<span class="text-slate-400 font-mono-num text-xs pl-2">${rank}</span>`;
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-white/[0.02] transition';
+          tr.innerHTML = `
+            <td class="py-3 px-3">${rankBadge}</td>
+            <td class="py-3 px-3 font-semibold text-white">${escapeHtml(r.name)}</td>
+            <td class="py-3 px-3 text-center font-mono-num text-slate-300">${r.games}</td>
+            <td class="py-3 px-3 text-center font-mono-num text-amber-300 font-semibold">${r.wins}</td>
+            <td class="py-3 px-3 text-center font-mono-num text-slate-300">${r.top3}</td>
+            <td class="py-3 px-3 text-center font-mono-num text-slate-300">${r.ko}</td>
+            <td class="py-3 px-3 text-center font-mono-num text-slate-300">${r.bestFinish < 999 ? r.bestFinish : '—'}</td>
+            <td class="py-3 px-3 text-right font-mono-num font-extrabold text-emerald-400 text-base">${r.points}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // Formula description
+      const descEl = document.getElementById('formulaDescription');
+      document.getElementById('formulaSelector').value = state.formula;
+      document.getElementById('toggleIncludeLive').checked = state.includeLiveInRating;
+      descEl.textContent = state.formula === 'dynamic'
+        ? 'Очки = 10 × √(Всего входов) / √(Место) + 5 за участие + 5 за каждый нокаут (KO). Поощряет победы в крупных полях.'
+        : '1-е место: 100, 2-е: 75, 3-е: 60, 4-е: 45, 5-е: 35, 6-е: 25, 7-е: 20, 8-е: 15, 9-е: 10, далее: 5 + 5 за каждый нокаут (KO).';
+
+      // History
+      const histEl = document.getElementById('tournamentHistoryList');
+      histEl.innerHTML = '';
+      state.history.forEach(t => {
+        const winner = t.results.find(r => r.finishPos === 1);
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl bg-slate-900/80 border border-white/5 text-xs space-y-1';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-white">${escapeHtml(t.title)}</span>
+            <span class="text-slate-400">${t.date}</span>
+          </div>
+          <div class="flex items-center justify-between text-slate-400">
+            <span>Входов: <strong class="text-slate-200">${t.totalEntries}</strong></span>
+            <span>Победитель: <strong class="text-amber-300">${winner ? escapeHtml(winner.name) : '—'}</strong></span>
+          </div>
+        `;
+        histEl.appendChild(card);
+      });
+    }
+
+    // --- Tabs ---
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap bg-emerald-500 text-slate-950 shadow';
+        } else {
+          btn.className = 'tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap text-slate-300 hover:text-white hover:bg-white/5';
+        }
+      });
+      saveState();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+    }
+
+    function renderAll() {
+      document.getElementById('headerTournamentTitle').textContent = state.currentTournament.title;
+      const activeCount = state.currentTournament.players.filter(p => p.status === 'active').length;
+      document.getElementById('headerStatusBadge').textContent = activeCount <= 1 && state.currentTournament.players.length > 1
+        ? 'Определён победитель'
+        : 'Идёт турнир';
+
+      const soundBtn = document.getElementById('btnSoundToggle');
+      soundBtn.innerHTML = state.soundEnabled
+        ? `<i data-lucide="volume-2" class="w-4 h-4"></i>`
+        : `<i data-lucide="volume-x" class="w-4 h-4 text-rose-400"></i>`;
+
+      renderClockSection();
+      renderPlayersSection();
+      renderRatingSection();
+      switchTab(state.activeTab);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // --- Structure Modal ---
+    let draftLevels = [];
+    function openStructureModal() {
+      draftLevels = JSON.parse(JSON.stringify(state.levels));
+      renderStructureEditor();
+      document.getElementById('structureModal').classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderStructureEditor() {
+      const body = document.getElementById('structureEditorBody');
+      body.innerHTML = '';
+      draftLevels.forEach((lvl, i) => {
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-white/10 text-xs';
+        if (lvl.type === 'break') {
+          row.innerHTML = `
+            <span class="px-2 py-1 rounded bg-amber-500/20 text-amber-300 font-bold">Перерыв</span>
+            <input data-idx="${i}" data-field="label" type="text" value="${escapeHtml(lvl.label || 'Перерыв')}" class="flex-1 min-w-[140px] px-2.5 py-1 rounded-lg bg-slate-900 border border-white/10 text-white" />
+            <label class="text-slate-400">Мин: <input data-idx="${i}" data-field="durationMin" type="number" min="1" value="${lvl.durationMin}" class="w-14 px-2 py-1 rounded-lg bg-slate-900 border border-white/10 text-white ml-1" /></label>
+            <button data-del="${i}" class="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg">✕</button>
+          `;
+        } else {
+          row.innerHTML = `
+            <span class="px-2 py-1 rounded bg-emerald-500/20 text-emerald-300 font-bold w-16 text-center">Ур. ${lvl.num}</span>
+            <label class="text-slate-400">SB <input data-idx="${i}" data-field="sb" type="number" min="1" value="${lvl.sb}" class="w-20 px-2 py-1 rounded-lg bg-slate-900 border border-white/10 text-white ml-1" /></label>
+            <label class="text-slate-400">BB <input data-idx="${i}" data-field="bb" type="number" min="1" value="${lvl.bb}" class="w-20 px-2 py-1 rounded-lg bg-slate-900 border border-white/10 text-white ml-1" /></label>
+            <label class="text-slate-400">BBA <input data-idx="${i}" data-field="ante" type="number" min="0" value="${lvl.ante}" class="w-20 px-2 py-1 rounded-lg bg-slate-900 border border-white/10 text-white ml-1" /></label>
+            <label class="text-slate-400">Мин <input data-idx="${i}" data-field="durationMin" type="number" min="1" value="${lvl.durationMin}" class="w-14 px-2 py-1 rounded-lg bg-slate-900 border border-white/10 text-white ml-1" /></label>
+            <button data-del="${i}" class="p-1.5 text-rose-400 hover:bg-rose-500/10 rounded-lg ml-auto">✕</button>
+          `;
+        }
+        body.appendChild(row);
+      });
+    }
+
+    // --- Event Listeners ---
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('btnPlayPause').addEventListener('click', () => {
+      initAudio();
+      state.clock.running = !state.clock.running;
+      saveState();
+      renderClockSection();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('btnPrevLevel').addEventListener('click', () => {
+      if (state.clock.currentIndex > 0) {
+        state.clock.currentIndex -= 1;
+        state.clock.remainingSec = state.levels[state.clock.currentIndex].durationMin * 60;
+        saveState();
+        renderAll();
+      }
+    });
+
+    document.getElementById('btnNextLevel').addEventListener('click', () => {
+      if (state.clock.currentIndex < state.levels.length - 1) {
+        state.clock.currentIndex += 1;
+        state.clock.remainingSec = state.levels[state.clock.currentIndex].durationMin * 60;
+        saveState();
+        renderAll();
+      }
+    });
+
+    document.getElementById('btnPlusMin').addEventListener('click', () => {
+      state.clock.remainingSec += 60;
+      saveState();
+      renderClockOnly();
+    });
+
+    document.getElementById('btnMinusMin').addEventListener('click', () => {
+      state.clock.remainingSec = Math.max(0, state.clock.remainingSec - 60);
+      saveState();
+      renderClockOnly();
+    });
+
+    document.getElementById('btnSoundToggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      if (state.soundEnabled) playBeep(660, 0.1);
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('btnFullscreen').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    document.getElementById('btnResetDemo').addEventListener('click', () => {
+      state = createInitialState();
+      saveState();
+      renderAll();
+      showToast('Демо-данные сброшены');
+    });
+
+    // Registration Form
+    document.getElementById('registerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('regPlayerName');
+      const name = nameInput.value.trim();
+      if (!name) return;
+      const table = Number(document.getElementById('regTableNum').value) || 1;
+      const stack = Number(document.getElementById('regStack').value) || 25000;
+
+      state.currentTournament.players.push({
+        id: 'p-' + Date.now(),
+        name,
+        table,
+        stack,
+        reentries: 0,
+        ko: 0,
+        status: 'active',
+        finishPos: null
+      });
+      nameInput.value = '';
+      saveState();
+      renderAll();
+      showToast(`Игрок ${name} зарегистрирован`);
+    });
+
+    // Players Table Actions (Event Delegation)
+    document.getElementById('playersTableBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const { action, id } = btn.dataset;
+      const player = state.currentTournament.players.find(p => p.id === id);
+      if (!player) return;
+
+      if (action === 'reentry') {
+        player.reentries = (player.reentries || 0) + 1;
+        showToast(`${player.name}: +1 ре-энтри`);
+        saveState();
+        renderAll();
+      } else if (action === 'ko') {
+        player.ko = (player.ko || 0) + 1;
+        showToast(`${player.name}: +1 нокаут (KO)`);
+        saveState();
+        renderAll();
+      } else if (action === 'bust') {
+        eliminatePlayer(id);
+      } else if (action === 'restore') {
+        restorePlayer(id);
+      }
+    });
+
+    document.getElementById('playerSearchInput').addEventListener('input', renderPlayersSection);
+    document.getElementById('playerStatusFilter').addEventListener('change', renderPlayersSection);
+
+    // Finalize Tournament
+    document.getElementById('btnFinalizeTournament').addEventListener('click', () => {
+      const players = state.currentTournament.players;
+      const results = players
+        .filter(p => p.finishPos)
+        .map(p => ({ name: p.name, finishPos: p.finishPos, ko: p.ko || 0 }));
+
+      if (results.length === 0) {
+        showToast('Нет зафиксированных вылетов или победителя', 'amber');
+        return;
+      }
+
+      const nextNum = state.history.length + 13;
+      state.history.unshift({
+        id: state.currentTournament.id,
+        title: state.currentTournament.title,
+        date: state.currentTournament.date,
+        totalEntries: getTotalEntries(),
+        results
+      });
+
+      state.currentTournament = {
+        id: 't-' + Date.now(),
+        title: `Weekly Club Cup #${nextNum}`,
+        date: new Date().toLocaleDateString('ru-RU'),
+        startingStack: 25000,
+        players: []
+      };
+      state.clock.currentIndex = 0;
+      state.clock.remainingSec = state.levels[0].durationMin * 60;
+      state.clock.running = false;
+      state.activeTab = 'rating';
+      saveState();
+      renderAll();
+      showToast('Турнир сохранён в историю, рейтинг обновлён!');
+    });
+
+    // Rating controls
+    document.getElementById('formulaSelector').addEventListener('change', (e) => {
+      state.formula = e.target.value;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('toggleIncludeLive').addEventListener('change', (e) => {
+      state.includeLiveInRating = e.target.checked;
+      saveState();
+      renderRatingSection();
+    });
+
+    // Structure Modal Events
+    document.getElementById('btnEditStructure').addEventListener('click', openStructureModal);
+    document.getElementById('btnCloseStructure').addEventListener('click', () => {
+      document.getElementById('structureModal').classList.add('hidden');
+    });
+
+    document.getElementById('structureEditorBody').addEventListener('input', (e) => {
+      const idx = e.target.dataset.idx;
+      const field = e.target.dataset.field;
+      if (idx === undefined || !field) return;
+      const val = field === 'label' ? e.target.value : Math.max(0, Number(e.target.value) || 0);
+      draftLevels[Number(idx)][field] = val;
+    });
+
+    document.getElementById('structureEditorBody').addEventListener('click', (e) => {
+      const del = e.target.closest('button[data-del]');
+      if (!del) return;
+      if (draftLevels.length <= 1) return;
+      draftLevels.splice(Number(del.dataset.del), 1);
+      let n = 1;
+      draftLevels.forEach(l => { if (l.type === 'level') l.num = n++; });
+      renderStructureEditor();
+    });
+
+    document.getElementById('btnAddLevel').addEventListener('click', () => {
+      const lastLvl = [...draftLevels].reverse().find(l => l.type === 'level');
+      const num = lastLvl ? lastLvl.num + 1 : 1;
+      const sb = lastLvl ? Math.round(lastLvl.sb * 1.5) : 100;
+      const bb = sb * 2;
+      draftLevels.push({ type: 'level', num, sb, bb, ante: bb, durationMin: 15 });
+      renderStructureEditor();
+    });
+
+    document.getElementById('btnAddBreak').addEventListener('click', () => {
+      draftLevels.push({ type: 'break', label: 'Перерыв', durationMin: 10 });
+      renderStructureEditor();
+    });
+
+    document.getElementById('btnSaveStructure').addEventListener('click', () => {
+      state.levels = draftLevels;
+      if (state.clock.currentIndex >= state.levels.length) {
+        state.clock.currentIndex = 0;
+      }
+      state.clock.remainingSec = state.levels[state.clock.currentIndex].durationMin * 60;
+      document.getElementById('structureModal').classList.add('hidden');
+      saveState();
+      renderAll();
+      showToast('Структура блайндов обновлена');
+    });
+
+    // Keyboard shortcut: Space for Play/Pause (when not typing in inputs)
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        document.getElementById('btnPlayPause').click();
+      }
+    });
+
+    // =========================================================
+    // НАСТРОЙКА SUPABASE ДЛЯ СИНХРОНИЗАЦИИ ТЕЛЕФОН <-> МОНИТОР
+    // Вставьте ваши ключи из Project Settings -> API:
+    // =========================================================
+    const SUPABASE_URL = 'https://bihskhmjrqunebgltwop.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_nfK9djHdJNxUrLiN4S41bA_jUH0jrbB';
+    const SUPABASE_ROOM_ID = 'main';
+
+    let sbClient = null;
+    let isRemoteUpdate = false;
+    const localSave = saveState;
+
+    saveState = function () {
+      localSave();
+      if (isRemoteUpdate || !sbClient) return;
+      state.clock.syncedAt = Date.now();
+      sbClient
+        .from('club_state')
+        .upsert({ id: SUPABASE_ROOM_ID, data: state, updated_at: new Date().toISOString() })
+        .then(({ error }) => {
+          if (error) console.error('Supabase sync error:', error);
+        });
+    };
+
+    function applyRemoteState(remote) {
+      if (!remote || !remote.currentTournament || !remote.levels) return;
+      isRemoteUpdate = true;
+      if (remote.clock && remote.clock.running && remote.clock.syncedAt) {
+        const elapsedSec = Math.floor((Date.now() - remote.clock.syncedAt) / 1000);
+        remote.clock.remainingSec = Math.max(0, remote.clock.remainingSec - elapsedSec);
+      }
+      state = remote;
+      localSave();
+      renderAll();
+      applyTvModeIfNeeded();
+      isRemoteUpdate = false;
+    }
+
+    async function initRealtimeSync() {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) return;
+      try {
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const { data } = await sbClient
+          .from('club_state')
+          .select('data')
+          .eq('id', SUPABASE_ROOM_ID)
+          .maybeSingle();
+
+        if (data && data.data) {
+          applyRemoteState(data.data);
+        }
+
+        sbClient
+          .channel('poker-club-room')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'club_state', filter: `id=eq.${SUPABASE_ROOM_ID}` },
+            (payload) => {
+              if (payload.new && payload.new.data) {
+                applyRemoteState(payload.new.data);
+              }
+            }
+          )
+          .subscribe();
+      } catch (err) {
+        console.error('Supabase init error:', err);
+      }
+    }
+
+    function applyTvModeIfNeeded() {
+      const isTv = new URLSearchParams(window.location.search).get('mode') === 'tv';
+      if (!isTv) return;
+      state.activeTab = 'clock';
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-clock')?.classList.remove('hidden');
+      document.querySelector('header')?.classList.add('hidden');
+      document.querySelectorAll('#tab-clock button').forEach(b => b.classList.add('hidden'));
+    }
+
+    document.getElementById('btnTvMode').addEventListener('click', () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('mode', 'tv');
+      window.location.href = url.toString();
+    });
+
+    // Init
+    startTicking();
+    renderAll();
+    applyTvModeIfNeeded();
+    initRealtimeSync();
+  </script>
+</body>
+</html>
