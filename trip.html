@@ -70,49 +70,53 @@
 
   <!-- Top Navigation -->
   <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/90 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="9"></circle>
-            <circle cx="12" cy="12" r="5"></circle>
-            <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path>
-          </svg>
-        </div>
-        <div class="truncate">
-          <div class="text-sm sm:text-base font-bold tracking-tight text-white truncate" id="headerTournamentTitle">TRIP OPEN CUP</div>
-          <div class="text-xs text-slate-400 flex items-center gap-2">
-            <span>Trip intellectual sport poker club</span>
-            <span class="text-slate-600">•</span>
-            <span id="headerStatusBadge" class="text-emerald-400 font-medium">Идёт турнир</span>
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+      <div class="flex items-center justify-between gap-2 min-w-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 md:w-14 md:h-14 rounded-full bg-[#072115] border-2 border-amber-400/70 flex items-center justify-center shrink-0 shadow-md shadow-emerald-950/60 overflow-hidden" title="TRIP Intellectual Sport Poker Club">
+            <img src="data:image/jpeg;base64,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4i+LbHxXc6MNPt5YYdO05LEySwRW/mlZJH3LBD+7iA34wvUgseWNclRRVpKKsiJScndhRRRTJCiiigAooooAKKKKACiiigAooooAKr6h/wAg+5/65N/KrFV9Q/5B9z/1yb+VMuPxIsUUUUiAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAqvqH/IPuf+uTfyqxVfUP+Qfc/wDXJv5Uy4/EixRRRSICiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACq+of8g+5/wCuTfyqxVfUP+Qfc/8AXJv5Uy4/EixRRRSICiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACq+of8g+5/65N/KrFV9Q/wCQfc/9cm/lTLj8SLFFFFIgKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKr6h/wAg+5/65N/KrFV9Q/5B9z/1yb+VMuPxI//Z" alt="TRIP" class="w-full h-full object-cover" />
           </div>
+          <div class="min-w-0">
+            <div class="text-sm sm:text-base font-bold tracking-tight text-white truncate" id="headerTournamentTitle">TRIP OPEN CUP</div>
+            <div class="text-[11px] sm:text-xs text-slate-400 flex items-center gap-1.5 truncate">
+              <span class="truncate">Trip intellectual sport poker club</span>
+              <span id="syncStatusDot" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-800 text-[10px] text-slate-300 shrink-0" title="Статус синхронизации">● Локально</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile Right Actions -->
+        <div class="flex md:hidden items-center gap-1.5 shrink-0">
+          <button id="btnDirectorAuth" class="px-2.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 transition flex items-center gap-1" title="Вход турнирного директора">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            <span>Вход</span>
+          </button>
         </div>
       </div>
 
-      <!-- View Tabs -->
-      <nav class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-white/10 overflow-x-auto">
-        <button data-tab="clock" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
-          <i data-lucide="timer" class="w-4 h-4"></i>
+      <!-- View Tabs (100% visible on mobile & desktop) -->
+      <nav class="grid grid-cols-3 md:flex items-center bg-slate-900/90 p-1 rounded-xl border border-white/10 w-full md:w-auto">
+        <button data-tab="clock" class="tab-btn px-2 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="timer" class="w-4 h-4 shrink-0"></i>
           <span>Таймер</span>
         </button>
-        <button data-tab="players" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
-          <i data-lucide="users" class="w-4 h-4"></i>
-          <span>Регистрация</span>
-          <span id="navActiveBadge" class="ml-0.5 px-1.5 py-0.2 rounded-md bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">0</span>
+        <button data-tab="players" class="tab-btn px-2 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1 whitespace-nowrap">
+          <i data-lucide="users" class="w-4 h-4 shrink-0"></i>
+          <span>Игроки</span>
+          <span id="navActiveBadge" class="px-1.5 py-0.2 rounded-md bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">0</span>
         </button>
-        <button data-tab="rating" class="tab-btn px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
-          <i data-lucide="trophy" class="w-4 h-4"></i>
+        <button data-tab="rating" class="tab-btn px-2 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="trophy" class="w-4 h-4 shrink-0"></i>
           <span>Рейтинг</span>
         </button>
       </nav>
 
-      <!-- Global Quick Actions -->
-      <div class="flex items-center gap-2">
-        <button id="btnDirectorAuth" class="px-2.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 transition flex items-center gap-1.5 shrink-0" title="Вход турнирного директора">
+      <!-- Desktop Quick Actions -->
+      <div class="hidden md:flex items-center gap-2">
+        <button id="btnDirectorAuthDesktop" class="px-2.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 transition flex items-center gap-1.5 shrink-0" title="Вход турнирного директора">
           <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">Директор</span>
+          <span>Вход</span>
         </button>
-        <div class="hidden md:flex items-center gap-2">
         <button id="btnSoundToggle" class="p-2 rounded-lg border border-white/10 bg-slate-900 hover:bg-slate-800 text-slate-300 transition" title="Звуковые сигналы">
           <i data-lucide="volume-2" class="w-4 h-4"></i>
         </button>
@@ -126,7 +130,6 @@
         <button id="btnResetDemo" class="px-3 py-1.5 rounded-lg border border-white/10 bg-slate-900 hover:bg-slate-800 text-xs font-medium text-slate-300 transition">
           Сброс демо
         </button>
-        </div>
       </div>
     </div>
   </header>
@@ -285,6 +288,33 @@
             </div>
           </div>
 
+          <!-- Tournament Setup (Name & Series) -->
+          <div class="glass-card rounded-2xl p-5 space-y-3 border-emerald-500/20">
+            <h3 class="text-sm font-bold text-white">Текущий турнир и серия</h3>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Название турнира</label>
+              <input id="tournamentTitleInput" type="text" placeholder="TRIP OPEN CUP" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Серия / рейтинг</label>
+              <select id="tournamentSeriesSelect" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
+                <option value="TRIP OPEN">TRIP OPEN</option>
+                <option value="BOUNTY KO">BOUNTY KO</option>
+                <option value="DEEPSTACK">DEEPSTACK</option>
+                <option value="SHOOTOUT 3x3">SHOOTOUT 3×3</option>
+                <option value="TURBO">TURBO</option>
+                <option value="SPECIAL">SPECIAL</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" data-preset-title="TRIP OPEN CUP" data-preset-series="TRIP OPEN" data-preset-formula="trip" class="preset-tourney-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-white/10">TRIP OPEN</button>
+              <button type="button" data-preset-title="TRIP BOUNTY KO" data-preset-series="BOUNTY KO" data-preset-formula="trip_ko" class="preset-tourney-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-amber-200 border border-amber-400/20">BOUNTY KO</button>
+              <button type="button" data-preset-title="TRIP DEEPSTACK" data-preset-series="DEEPSTACK" data-preset-formula="trip_x15" class="preset-tourney-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-emerald-200 border border-emerald-400/20">DEEPSTACK ×1.5</button>
+              <button type="button" data-preset-title="TRIP SHOOTOUT 3×3" data-preset-series="SHOOTOUT 3x3" data-preset-formula="trip" class="preset-tourney-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-sky-200 border border-sky-400/20">SHOOTOUT 3×3</button>
+              <button type="button" data-preset-title="TRIP TURBO" data-preset-series="TURBO" data-preset-formula="trip" class="preset-tourney-btn px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-white/10">TURBO</button>
+            </div>
+          </div>
+
           <!-- Finish Tournament Box -->
           <div class="glass-card rounded-2xl p-5 border-amber-500/20">
             <h3 class="text-sm font-bold text-white mb-1.5">Завершение турнира</h3>
@@ -304,14 +334,18 @@
             <div>
               <h2 class="text-base font-bold text-white">Участники турнира</h2>
               <p class="text-xs text-slate-400">Отмечайте вылет («Выбыл»), ре-энтри и нокауты (KO) в реальном времени</p>
+              <div id="tableBalanceBadges" class="flex flex-wrap gap-1.5 mt-2"></div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <input id="playerSearchInput" type="text" placeholder="Поиск игрока..." class="px-3 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
               <select id="playerStatusFilter" class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-white focus:outline-none">
                 <option value="all">Все</option>
                 <option value="active">В игре</option>
                 <option value="eliminated">Выбыли</option>
               </select>
+              <button id="btnClearPlayers" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-xs text-rose-300 font-semibold border border-rose-500/30 transition">
+                Удалить всех
+              </button>
             </div>
           </div>
 
@@ -349,10 +383,22 @@
               </h2>
               <p class="text-xs text-slate-400 mt-0.5">Автоматический пересчёт по результатам завершённых и текущего турниров</p>
             </div>
-            <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/90 px-3 py-2 rounded-xl border border-white/10 cursor-pointer">
-              <input id="toggleIncludeLive" type="checkbox" checked class="accent-emerald-500 rounded" />
-              <span>Учитывать текущий турнир</span>
-            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="ratingScopeFilter" class="px-3 py-2 rounded-xl bg-slate-900 border border-emerald-500/30 text-xs font-semibold text-emerald-200 focus:outline-none focus:border-emerald-400">
+                <option value="all">Общий рейтинг сезона (все турниры)</option>
+                <option value="ko_leaders">Лидеры по нокаутам (KO)</option>
+                <option value="series:TRIP OPEN">Серия: TRIP OPEN</option>
+                <option value="series:BOUNTY KO">Серия: BOUNTY KO</option>
+                <option value="series:DEEPSTACK">Серия: DEEPSTACK</option>
+                <option value="series:SHOOTOUT 3x3">Серия: SHOOTOUT 3×3</option>
+                <option value="series:TURBO">Серия: TURBO</option>
+                <option value="series:SPECIAL">Серия: SPECIAL</option>
+              </select>
+              <label class="flex items-center gap-2 text-xs text-slate-300 bg-slate-900/90 px-3 py-2 rounded-xl border border-white/10 cursor-pointer">
+                <input id="toggleIncludeLive" type="checkbox" checked class="accent-emerald-500 rounded" />
+                <span>Учитывать текущий турнир</span>
+              </label>
+            </div>
           </div>
 
           <div class="overflow-x-auto">
@@ -379,14 +425,20 @@
           <div class="glass-card rounded-2xl p-5 space-y-3">
             <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">Формула начисления очков</h3>
             <select id="formulaSelector" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-emerald-500">
-              <option value="trip">Шкала TRIP Club (1–16 и 17+ место)</option>
-              <option value="dynamic">Динамическая: 10 × √(Входов) / √(Место)</option>
+              <option value="trip">Шкала TRIP (100, 70, 50 … 1)</option>
+              <option value="trip_ko">TRIP + Нокауты (+5 за каждый KO)</option>
+              <option value="trip_x15">TRIP ×1.5 (Повышенный турнир)</option>
+              <option value="trip_x2">TRIP ×2 (Главный финал / Major)</option>
+              <option value="dynamic">Динамическая: 10 × √(Входов) / √(Место) + KO</option>
             </select>
             <div id="formulaDescription" class="text-xs text-slate-400 leading-relaxed bg-slate-900/70 p-3 rounded-xl border border-white/5"></div>
           </div>
 
           <div class="glass-card rounded-2xl p-5">
-            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400 mb-3">История турниров сезона</h3>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-400">История турниров сезона</h3>
+              <button id="btnClearHistory" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-[11px] text-rose-300 font-semibold border border-rose-500/30 transition">Очистить рейтинг</button>
+            </div>
             <div id="tournamentHistoryList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
           </div>
         </div>
@@ -580,17 +632,21 @@
     }
 
     // --- Points Formula ---
-    function calculatePoints(totalEntries, finishPos, koCount = 0) {
+    function calculatePoints(totalEntries, finishPos, koCount = 0, formulaOverride = null) {
       if (!finishPos || finishPos < 1) return 0;
-      if (state.formula === 'dynamic') {
+      const f = formulaOverride || state.formula || 'trip';
+      if (f === 'dynamic') {
         const entries = Math.max(totalEntries, finishPos, 2);
         const koBonus = (koCount || 0) * 5;
         const dynamicPts = 10 * (Math.sqrt(entries) / Math.sqrt(finishPos)) + 5;
         return Math.round(dynamicPts + koBonus);
       }
-      // Шкала TRIP Club (1..16 и 17+ место)
       const tripScale = [100, 70, 50, 40, 30, 20, 15, 10, 9, 8, 7, 6, 5, 4, 3, 2];
-      return finishPos <= tripScale.length ? tripScale[finishPos - 1] : 1;
+      const base = finishPos <= tripScale.length ? tripScale[finishPos - 1] : 1;
+      if (f === 'trip_ko') return base + (koCount || 0) * 5;
+      if (f === 'trip_x15') return Math.round(base * 1.5);
+      if (f === 'trip_x2') return base * 2;
+      return base;
     }
 
     // --- Formatting ---
@@ -704,6 +760,17 @@
 
       // Stats
       const players = state.currentTournament.players;
+      const tbEl = document.getElementById('tableBalanceBadges');
+      if (tbEl) {
+        const counts = { 1: 0, 2: 0, 3: 0 };
+        players.filter(p => p.status === 'active').forEach(p => {
+          const tNum = Number(p.table) || 1;
+          counts[tNum] = (counts[tNum] || 0) + 1;
+        });
+        tbEl.innerHTML = [1, 2, 3].map(n =>
+          `<span class="px-2 py-0.5 rounded-lg bg-slate-900 border border-white/10 text-[11px] text-slate-300">Стол ${n}: <strong class="text-emerald-400">${counts[n] || 0}</strong></span>`
+        ).join('');
+      }
       const activeCount = players.filter(p => p.status === 'active').length;
       const totalReentries = players.reduce((s, p) => s + (p.reentries || 0), 0);
       const totalEntries = players.length + totalReentries;
@@ -848,8 +915,10 @@
                   <button data-action="reentry" data-id="${p.id}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 border border-white/10 transition" title="Добавить ре-энтри">+Ре-энтри</button>
                   <button data-action="ko" data-id="${p.id}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-300 border border-white/10 transition" title="Засчитать нокаут">+KO</button>
                   <button data-action="bust" data-id="${p.id}" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-xs text-rose-300 font-semibold border border-rose-500/30 transition">Выбыл</button>
+                  <button data-action="delete" data-id="${p.id}" class="px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-500/30 text-xs text-rose-300 border border-rose-500/30 transition" title="Удалить игрока">Удалить</button>
                 ` : `
                   <button data-action="restore" data-id="${p.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-white/10 transition">Вернуть</button>
+                  <button data-action="delete" data-id="${p.id}" class="px-2.5 py-1 rounded-lg bg-rose-950/60 hover:bg-rose-500/30 text-xs text-rose-300 border border-rose-500/30 transition" title="Удалить игрока">Удалить</button>
                 `}
               </div>` : `<span class="text-xs text-slate-500">Только просмотр</span>`}
             </td>
@@ -894,7 +963,12 @@
         return map.get(name);
       }
 
+      const scope = document.getElementById('ratingScopeFilter')?.value || 'all';
+      const seriesFilter = scope.startsWith('series:') ? scope.slice(7) : null;
+
       state.history.forEach(t => {
+        const tSeries = t.series || 'TRIP OPEN';
+        if (seriesFilter && tSeries !== seriesFilter) return;
         t.results.forEach(r => {
           const rec = ensurePlayer(r.name);
           rec.games += 1;
@@ -902,26 +976,33 @@
           if (r.finishPos <= 3) rec.top3 += 1;
           rec.ko += r.ko || 0;
           if (r.finishPos < rec.bestFinish) rec.bestFinish = r.finishPos;
-          rec.points += calculatePoints(t.totalEntries, r.finishPos, r.ko);
+          rec.points += calculatePoints(t.totalEntries, r.finishPos, r.ko, t.formula || null);
         });
       });
 
       if (state.includeLiveInRating) {
-        const totalEntries = getTotalEntries();
-        state.currentTournament.players.forEach(p => {
-          if (p.finishPos) {
-            const rec = ensurePlayer(p.name);
-            rec.games += 1;
-            if (p.finishPos === 1) rec.wins += 1;
-            if (p.finishPos <= 3) rec.top3 += 1;
-            rec.ko += p.ko || 0;
-            if (p.finishPos < rec.bestFinish) rec.bestFinish = p.finishPos;
-            rec.points += calculatePoints(totalEntries, p.finishPos, p.ko);
-          }
-        });
+        const curSeries = state.currentTournament.series || 'TRIP OPEN';
+        if (!seriesFilter || curSeries === seriesFilter) {
+          const totalEntries = getTotalEntries();
+          state.currentTournament.players.forEach(p => {
+            if (p.finishPos) {
+              const rec = ensurePlayer(p.name);
+              rec.games += 1;
+              if (p.finishPos === 1) rec.wins += 1;
+              if (p.finishPos <= 3) rec.top3 += 1;
+              rec.ko += p.ko || 0;
+              if (p.finishPos < rec.bestFinish) rec.bestFinish = p.finishPos;
+              rec.points += calculatePoints(totalEntries, p.finishPos, p.ko, state.formula);
+            }
+          });
+        }
       }
 
       return Array.from(map.values()).sort((a, b) => {
+        if (scope === 'ko_leaders') {
+          if (b.ko !== a.ko) return b.ko - a.ko;
+          return b.points - a.points;
+        }
         if (b.points !== a.points) return b.points - a.points;
         if (b.wins !== a.wins) return b.wins - a.wins;
         if (a.bestFinish !== b.bestFinish) return a.bestFinish - b.bestFinish;
@@ -967,9 +1048,14 @@
       const descEl = document.getElementById('formulaDescription');
       document.getElementById('formulaSelector').value = state.formula;
       document.getElementById('toggleIncludeLive').checked = state.includeLiveInRating;
-      descEl.textContent = state.formula === 'dynamic'
-        ? 'Очки = 10 × √(Всего входов) / √(Место) + 5 за участие + 5 за каждый нокаут (KO).'
-        : 'Шкала TRIP: 1-е: 100, 2-е: 70, 3-е: 50, 4-е: 40, 5-е: 30, 6-е: 20, 7-е: 15, 8-е: 10, 9-е: 9 … 16-е: 2, 17+ место: 1 очко.';
+      const formulaNotes = {
+        trip: 'Шкала TRIP: 1-е: 100, 2-е: 70, 3-е: 50, 4-е: 40, 5-е: 30, 6-е: 20, 7-е: 15, 8-е: 10, 9-е: 9 … 16-е: 2, 17+: 1 очко.',
+        trip_ko: 'Шкала TRIP + 5 бонусных очков за каждый нокаут (KO). Отлично подходит для Bounty-турниров.',
+        trip_x15: 'Шкала TRIP ×1.5 (1-е: 150, 2-е: 105, 3-е: 75…). Подходит для глубоких или выходных турниров.',
+        trip_x2: 'Шкала TRIP ×2 (1-е: 200, 2-е: 140, 3-е: 100…). Для главных турниров и финалов месяца.',
+        dynamic: 'Очки = 10 × √(Всего входов) / √(Место) + 5 за участие + 5 за каждый нокаут (KO).'
+      };
+      descEl.textContent = formulaNotes[state.formula] || formulaNotes.trip;
 
       // History
       const histEl = document.getElementById('tournamentHistoryList');
@@ -1014,10 +1100,10 @@
 
     function renderAll() {
       document.getElementById('headerTournamentTitle').textContent = state.currentTournament.title;
-      const activeCount = state.currentTournament.players.filter(p => p.status === 'active').length;
-      document.getElementById('headerStatusBadge').textContent = activeCount <= 1 && state.currentTournament.players.length > 1
-        ? 'Определён победитель'
-        : 'Идёт турнир';
+      const tTitleIn = document.getElementById('tournamentTitleInput');
+      if (tTitleIn && document.activeElement !== tTitleIn) tTitleIn.value = state.currentTournament.title || '';
+      const tSeriesSel = document.getElementById('tournamentSeriesSelect');
+      if (tSeriesSel) tSeriesSel.value = state.currentTournament.series || 'TRIP OPEN';
 
       const soundBtn = document.getElementById('btnSoundToggle');
       soundBtn.innerHTML = state.soundEnabled
@@ -1028,18 +1114,21 @@
       renderPlayersSection();
       renderRatingSection();
       switchTab(state.activeTab);
-      const authBtn = document.getElementById('btnDirectorAuth');
-      if (authBtn) {
+      ['btnDirectorAuth', 'btnDirectorAuthDesktop'].forEach(btnId => {
+        const authBtn = document.getElementById(btnId);
+        if (!authBtn) return;
         if (isDirector) {
           authBtn.className = 'px-2.5 py-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/15 hover:bg-emerald-500/25 text-xs font-semibold text-emerald-300 transition flex items-center gap-1.5 shrink-0';
-          authBtn.innerHTML = `<i data-lucide="unlock" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Директор</span>`;
+          authBtn.innerHTML = `<i data-lucide="unlock" class="w-3.5 h-3.5"></i><span>Директор</span>`;
           authBtn.title = 'Нажмите, чтобы заблокировать управление';
         } else {
           authBtn.className = 'px-2.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-300 transition flex items-center gap-1.5 shrink-0';
-          authBtn.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Вход</span>`;
+          authBtn.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5"></i><span>Вход</span>`;
           authBtn.title = 'Войти как директор';
         }
-      }
+      });
+      document.getElementById('btnClearPlayers')?.classList.toggle('hidden', !isDirector);
+      document.getElementById('btnClearHistory')?.classList.toggle('hidden', !isDirector);
       document.getElementById('directorClockBar')?.classList.toggle('hidden', !isDirector);
       document.getElementById('directorRegCol')?.classList.toggle('hidden', !isDirector);
       const playersTableWrap = document.getElementById('directorRegCol')?.nextElementSibling;
@@ -1200,6 +1289,11 @@
         eliminatePlayer(id);
       } else if (action === 'restore') {
         restorePlayer(id);
+      } else if (action === 'delete') {
+        state.currentTournament.players = state.currentTournament.players.filter(x => x.id !== id);
+        showToast(`Игрок ${player.name} удалён`);
+        saveState();
+        renderAll();
       }
     });
 
@@ -1219,9 +1313,12 @@
       }
 
       const nextNum = state.history.length + 2;
+      const curSeries = state.currentTournament.series || 'TRIP OPEN';
       state.history.unshift({
         id: state.currentTournament.id,
         title: state.currentTournament.title,
+        series: curSeries,
+        formula: state.formula || 'trip',
         date: state.currentTournament.date,
         totalEntries: getTotalEntries(),
         results
@@ -1229,9 +1326,10 @@
 
       state.currentTournament = {
         id: 'trip-' + Date.now(),
-        title: `TRIP OPEN CUP #${nextNum}`,
+        title: `${curSeries} #${nextNum}`,
+        series: curSeries,
         date: new Date().toLocaleDateString('ru-RU'),
-        startingStack: 20000,
+        startingStack: state.currentTournament.startingStack || 20000,
         players: []
       };
       state.clock.currentIndex = 0;
@@ -1241,6 +1339,31 @@
       saveState();
       renderAll();
       showToast('Турнир сохранён в историю, рейтинг обновлён!');
+    });
+
+    // Tournament title, series & presets
+    document.getElementById('tournamentTitleInput')?.addEventListener('input', (e) => {
+      state.currentTournament.title = e.target.value || 'TRIP OPEN CUP';
+      document.getElementById('headerTournamentTitle').textContent = state.currentTournament.title;
+      saveState();
+    });
+    document.getElementById('tournamentSeriesSelect')?.addEventListener('change', (e) => {
+      state.currentTournament.series = e.target.value;
+      saveState();
+      renderAll();
+    });
+    document.querySelectorAll('.preset-tourney-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.currentTournament.title = btn.dataset.presetTitle;
+        state.currentTournament.series = btn.dataset.presetSeries;
+        state.formula = btn.dataset.presetFormula;
+        saveState();
+        renderAll();
+        showToast(`Выбран формат: ${state.currentTournament.title}`);
+      });
+    });
+    document.getElementById('ratingScopeFilter')?.addEventListener('change', () => {
+      renderRatingSection();
     });
 
     // Rating controls
@@ -1344,6 +1467,21 @@
     let pollInterval = null;
     const localSave = saveState;
 
+    function setSyncBadge(status, text) {
+      const el = document.getElementById('syncStatusDot');
+      if (!el) return;
+      if (status === 'ok') {
+        el.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-emerald-500/15 text-[10px] text-emerald-300 shrink-0';
+        el.textContent = '● ' + (text || 'Синхр. OK');
+      } else if (status === 'err') {
+        el.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/20 text-[10px] text-rose-300 shrink-0';
+        el.textContent = '● ' + (text || 'Ошибка БД');
+      } else {
+        el.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-[10px] text-amber-300 shrink-0';
+        el.textContent = '● ' + (text || 'Подключение...');
+      }
+    }
+
     saveState = function () {
       localSave();
       if (isRemoteUpdate || !sbClient) return;
@@ -1355,7 +1493,13 @@
         .from('club_state')
         .upsert({ id: SUPABASE_ROOM_ID, data: state, updated_at: new Date().toISOString() })
         .then(({ error }) => {
-          if (error) console.error('Supabase sync error:', error);
+          if (error) {
+            console.error('Supabase sync error:', error);
+            setSyncBadge('err', 'Ошибка записи');
+            showToast('Ошибка Supabase: ' + error.message, 'amber');
+          } else {
+            setSyncBadge('ok', 'Синхр. OK');
+          }
         });
     };
 
@@ -1385,8 +1529,13 @@
           .select('data')
           .eq('id', SUPABASE_ROOM_ID)
           .maybeSingle();
-        if (!error && data && data.data) {
-          applyRemoteState(data.data);
+        if (error) {
+          setSyncBadge('err', 'Ошибка чтения');
+        } else {
+          setSyncBadge('ok', 'Синхр. OK');
+          if (data && data.data) {
+            applyRemoteState(data.data);
+          }
         }
       } catch (e) {}
     }
@@ -1435,7 +1584,7 @@
       window.location.href = url.toString();
     });
 
-    document.getElementById('btnDirectorAuth').addEventListener('click', () => {
+    function handleDirectorAuthClick() {
       if (isDirector) {
         setDirectorMode(false);
         showToast('Режим управления заблокирован');
@@ -1445,6 +1594,22 @@
         document.getElementById('directorModal').classList.remove('hidden');
         setTimeout(() => document.getElementById('directorPasswordInput').focus(), 50);
       }
+    }
+    document.getElementById('btnDirectorAuth').addEventListener('click', handleDirectorAuthClick);
+    document.getElementById('btnDirectorAuthDesktop').addEventListener('click', handleDirectorAuthClick);
+    document.getElementById('btnClearHistory').addEventListener('click', () => {
+      if (!isDirector) return;
+      state.history = [];
+      saveState();
+      renderAll();
+      showToast('История турниров и рейтинг очищены');
+    });
+    document.getElementById('btnClearPlayers').addEventListener('click', () => {
+      if (!isDirector) return;
+      state.currentTournament.players = [];
+      saveState();
+      renderAll();
+      showToast('Список игроков очищен');
     });
 
     document.getElementById('btnCloseDirectorModal').addEventListener('click', () => {
