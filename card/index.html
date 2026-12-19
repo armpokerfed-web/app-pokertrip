@@ -1,304 +1,217 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>TRIP Poker Club — Клубная карта</title>
-
-  <!-- Для добавления на экран телефона (PWA) -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="TRIP Card">
-
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TRIP Poker Club — Digital Card</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg-page: #06140e;
-      --card-bg: linear-gradient(155deg, #0f3828 0%, #092218 55%, #05150f 100%);
-      --accent: #c0c0c0;
-      --accent-text: #111;
-      --border: rgba(192, 192, 192, 0.55);
-      --glow: rgba(192, 192, 192, 0.16);
-    }
-
-    /* Цветовые акценты по уровню (фон всегда тёмно-зелёный) */
-    body.tier-bronze {
+      --bg: #07140e;
+      --card-bg: linear-gradient(145deg, #0d2b1d 0%, #071a11 100%);
       --accent: #cd7f32;
-      --accent-text: #fff;
-      --border: rgba(205, 127, 50, 0.65);
-      --glow: rgba(205, 127, 50, 0.18);
+      --text: #f3f7f4;
+      --muted: #9eb3a7;
     }
-    body.tier-silver {
-      --accent: #d4d8dc;
-      --accent-text: #0f1a15;
-      --border: rgba(212, 216, 220, 0.65);
-      --glow: rgba(212, 216, 220, 0.16);
-    }
-    body.tier-gold {
-      --accent: #f0c451;
-      --accent-text: #1a1505;
-      --border: rgba(240, 196, 81, 0.72);
-      --glow: rgba(240, 196, 81, 0.22);
-    }
-    body.tier-platinum {
-      --accent: #e5f2ff;
-      --accent-text: #08121a;
-      --border: rgba(190, 225, 255, 0.75);
-      --glow: rgba(190, 225, 255, 0.22);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #103b2a 0%, #05130d 75%);
-      color: #f4f7f5;
+      background: radial-gradient(circle at top, #123826 0%, var(--bg) 65%);
+      color: var(--text);
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 18px 14px 28px;
+      padding: 20px;
     }
-
     .card {
       width: 100%;
       max-width: 390px;
+      border-radius: 22px;
+      padding: 24px;
       background: var(--card-bg);
-      border: 2px solid var(--border);
-      border-radius: 26px;
-      padding: 22px 20px 20px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), 0 0 36px var(--glow);
+      border: 1.5px solid var(--accent);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55), 0 0 24px color-mix(in srgb, var(--accent) 25%, transparent);
+      position: relative;
+      overflow: hidden;
     }
-
-    .header {
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(125deg, rgba(255,255,255,0.08) 0%, transparent 40%, rgba(255,255,255,0.02) 100%);
+      pointer-events: none;
+    }
+    .top-row {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 20px;
+      margin-bottom: 22px;
     }
-
-    .brand-title {
-      font-size: 28px;
-      font-weight: 800;
-      letter-spacing: 2px;
-      color: var(--accent);
-      line-height: 1;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
-
-    .brand-sub {
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: #06130d;
+    }
+    .club-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    .club-sub {
       font-size: 11px;
-      letter-spacing: 1.4px;
-      color: rgba(244, 247, 245, 0.72);
-      margin-top: 6px;
-      text-transform: uppercase;
+      color: var(--muted);
+      letter-spacing: 0.6px;
+      margin-top: 2px;
     }
-
     .tier-badge {
-      padding: 7px 14px;
+      padding: 6px 12px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
       letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: #07140e;
       background: var(--accent);
-      color: var(--accent-text);
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      box-shadow: 0 0 16px var(--glow);
-      text-transform: uppercase;
     }
-
-    .info-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 20px;
-    }
-
-    .info-left {
-      flex: 1;
-    }
-
-    .label {
-      font-size: 10.5px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: rgba(244, 247, 245, 0.62);
-      margin-bottom: 3px;
-    }
-
-    .value {
-      font-size: 19px;
-      font-weight: 700;
-      color: #ffffff;
-      margin-bottom: 12px;
-    }
-
-    .value.card-num {
-      color: var(--accent);
-      letter-spacing: 3px;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .value:last-child { margin-bottom: 0; }
-
-    .photo-box {
-      width: 92px;
-      height: 108px;
-      border-radius: 16px;
-      border: 2px solid var(--border);
-      background: #061811;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-    }
-
-    .photo-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .qr-section {
-      background: #ffffff;
-      border-radius: 18px;
-      padding: 16px 14px 14px;
-      text-align: center;
-      margin-bottom: 16px;
-    }
-
-    .qr-section img {
-      width: 196px;
-      height: 196px;
-      display: block;
-      margin: 0 auto 10px;
-    }
-
-    .qr-hint {
+    .member-label {
       font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.6px;
-      color: #0b2419;
+      color: var(--muted);
       text-transform: uppercase;
-      line-height: 1.35;
+      letter-spacing: 1px;
     }
-
-    .points-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.14);
-    }
-
-    .points-label {
-      font-size: 14px;
-      color: rgba(244, 247, 245, 0.8);
-    }
-
-    .points-value {
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--accent);
-      letter-spacing: 0.5px;
-    }
-
-    .install-btn {
-      width: 100%;
-      max-width: 390px;
-      margin-top: 14px;
-      padding: 13px 16px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: var(--accent);
-      color: var(--accent-text);
-      font-size: 14px;
+    .member-name {
+      font-size: 26px;
       font-weight: 700;
-      cursor: pointer;
+      margin: 4px 0 18px;
+      letter-spacing: 0.4px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .stat-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .stat-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+    .status {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
     }
   </style>
 </head>
-<body class="tier-bronze">
+<body>
 
-  <div class="card">
-    <div class="header">
-      <div>
-        <div class="brand-title">TRIP</div>
-        <div class="brand-sub">POKER CLUB • YEREVAN</div>
+  <div class="card" id="cardBox">
+    <div class="top-row">
+      <div class="brand">
+        <img src="IMG_6171.png" alt="TRIP Logo" class="logo" />
+        <div>
+          <div class="club-name">TRIP POKER CLUB</div>
+          <div class="club-sub">DIGITAL MEMBER CARD</div>
+        </div>
       </div>
       <div class="tier-badge" id="tierBadge">BRONZE</div>
     </div>
 
-    <div class="info-row">
-      <div class="info-left">
-        <div class="label">Имя / Никнейм</div>
-        <div class="value" id="playerName">Карен</div>
+    <div class="member-label">Участник клуба</div>
+    <div class="member-name" id="memberName">Загрузка...</div>
 
-        <div class="label">Номер карты</div>
-        <div class="value card-num" id="cardNumber">001</div>
-
-        <div class="label">В клубе с</div>
-        <div class="value" id="memberSince">2026-12-01</div>
+    <div class="stats">
+      <div>
+        <div class="stat-label">ID карты</div>
+        <div class="stat-val" id="cardId">---</div>
       </div>
-
-      <div class="photo-box">
-         <img id="playerPhoto" src="IMG_6171.png" alt="TRIP" onerror="this.src='IMG_6171.png'">
+      <div>
+        <div class="stat-label">Рейтинг</div>
+        <div class="stat-val" id="cardPoints">0</div>
       </div>
-    </div>
-
-    <div class="qr-section">
-      <img id="qrImage" src="" alt="QR Code">
-      <div class="qr-hint">Покажите администратору для регистрации</div>
-    </div>
-
-    <div class="points-row">
-      <div class="points-label">Рейтинговые очки</div>
-      <div class="points-value" id="playerPoints">320 PTS</div>
+      <div>
+        <div class="stat-label">В клубе с</div>
+        <div class="stat-val" id="cardSince">—</div>
+      </div>
     </div>
   </div>
 
-  <button class="install-btn" id="installBtn">📲 Добавить карту на экран телефона</button>
+  <div class="status" id="statusMsg">Синхронизация с базой...</div>
 
   <script>
-    const players = {
-      "001": { name: "Карен", since: "2026-12-01", points: 320 },
-      "002": { name: "Armen", since: "2026-12-01", points: 950 },
-      "003": { name: "Davit", since: "2026-12-01", points: 1850 },
-      "004": { name: "Hakob", since: "2026-12-01", points: 3400 }
+    const SUPABASE_URL = "https://bihskhmjrqunebgltwop.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_nfK9djHdJNxUrLiN4S41bA_jUH0jrbB";
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const TIERS = {
+      bronze:   { label: "BRONZE",   color: "#cd7f32" },
+      silver:   { label: "SILVER",   color: "#c0c8d0" },
+      gold:     { label: "GOLD",     color: "#eab308" },
+      platinum: { label: "PLATINUM", color: "#38bdf8" }
     };
 
-    const params = new URLSearchParams(window.location.search);
-    const id = (params.get("id") || "001").padStart(3, "0");
-    const player = players[id] || { name: "Игрок #" + id, since: "2026-12-01", points: 0 };
-
-    function getTier(pts) {
-      if (pts >= 3000) return { key: "platinum", label: "PLATINUM" };
-      if (pts >= 1500) return { key: "gold", label: "GOLD" };
-      if (pts >= 500)  return { key: "silver", label: "SILVER" };
-      return { key: "bronze", label: "BRONZE" };
+    function getTierByPoints(points) {
+      if (points >= 6000) return "platinum";
+      if (points >= 3000) return "gold";
+      if (points >= 1000) return "silver";
+      return "bronze";
     }
 
-    const tier = getTier(player.points);
-    document.body.className = "tier-" + tier.key;
-    document.getElementById("tierBadge").textContent = tier.label;
-    document.getElementById("playerName").textContent = player.name;
-    document.getElementById("cardNumber").textContent = id;
-    document.getElementById("memberSince").textContent = player.since;
-    document.getElementById("playerPoints").textContent = player.points + " PTS";
+    function applyTier(tierKey) {
+      const t = TIERS[tierKey] || TIERS.bronze;
+      document.documentElement.style.setProperty("--accent", t.color);
+      document.getElementById("tierBadge").textContent = t.label;
+    }
 
-    // Пробуем загрузить фото игрока (001.jpg), если его нет — автоматически покажется logo.png
-    document.getElementById("playerPhoto").src = id + ".jpg";
+    async function loadCard() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id") || "001";
+      document.getElementById("cardId").textContent = "#" + id;
 
-    // QR-код ведёт на панель администратора/ТД с номером карты
-    const qrData = encodeURIComponent("https://app.pokertrip.am/td/?player=" + id);
-    document.getElementById("qrImage").src = "https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=" + qrData;
+      const { data, error } = await db
+        .from("club_cards")
+        .select("*")
+        .eq("id", id)
+        .single();
 
-    document.getElementById("installBtn").addEventListener("click", () => {
-      alert("На iPhone: нажмите кнопку «Поделиться» внизу экрана → «На экран «Домой»».\nНа Android: меню ⋮ → «Добавить на главный экран».");
-    });
+      if (error || !data) {
+        document.getElementById("memberName").textContent = "Карта не найдена";
+        document.getElementById("statusMsg").textContent = "Проверьте ID карты в ссылке (?id=001)";
+        applyTier("bronze");
+        return;
+      }
+
+      document.getElementById("memberName").textContent = data.name;
+      document.getElementById("cardPoints").textContent = data.points ?? 0;
+      document.getElementById("cardSince").textContent = data.since || "—";
+
+      const manual = data.manual_tier ? data.manual_tier.toLowerCase() : null;
+      const activeTier = (manual && TIERS[manual]) ? manual : getTierByPoints(data.points || 0);
+      applyTier(activeTier);
+
+      document.getElementById("statusMsg").textContent = manual
+        ? "Статус назначен администратором"
+        : "Статус обновляется автоматически по рейтингу";
+    }
+
+    loadCard();
   </script>
 </body>
 </html>
